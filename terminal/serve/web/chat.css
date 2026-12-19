@@ -1,0 +1,416 @@
+/* chat.css - startWorld 聊天 UI（独立 /chat 页与 index.html「对话」标签共用）
+   All selectors scoped under .chatapp. Doubao-inspired light/dark themes.
+   Variables follow the global <html data-theme>, defaulting to light. */
+.chatapp{
+  --bg:#ffffff; --panel:#ffffff; --panel2:#f5f6f8; --panel3:#eceef2;
+  --border:#e8eaee; --border2:#dcdfe5;
+  --text:#1f2329; --dim:#646a73; --faint:#9197a1; --accent:#3370ff; --accent2:#4e97ff;
+  --user:#eaf1ff; --user2:#dbe8ff; --ok:#1a9d63; --err:#e5484d; --warn:#e8912a;
+  --cmd:#b26a00; --shadow:0 4px 24px rgba(31,35,41,.08);
+  --sbar:#f7f8fa; --hover:#f2f3f5; --bubble:#f4f5f7;
+}
+[data-theme="dark"] .chatapp{
+  --bg:#18191c; --panel:#1f2024; --panel2:#27282d; --panel3:#303238;
+  --border:#33353b; --border2:#41444b;
+  --text:#e8eaed; --dim:#9aa0a8; --faint:#6f757d; --accent:#4d8dff; --accent2:#6aa5ff;
+  --user:#1c2c4a; --user2:#243a63; --ok:#3fbf7f; --err:#ff6369; --warn:#f5b53d;
+  --cmd:#ffd479; --shadow:0 8px 30px rgba(0,0,0,.4);
+  --sbar:#1c1d20; --hover:#2a2c31; --bubble:#27282d;
+}
+.chatapp *{box-sizing:border-box;margin:0;padding:0}
+.chatapp [hidden]{display:none !important}
+.chatapp{background:var(--bg);color:var(--text);font-family:"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif;height:100vh;display:flex;flex-direction:row;overflow:hidden}
+#view-chat .chatapp{height:calc(100vh - 57px)}
+/* ---------- 顶部工具栏 ---------- */
+.chatapp .maincol{flex:1;display:flex;flex-direction:column;min-width:0;height:100%;position:relative;background:var(--bg)}
+.chatapp .chatbar{display:flex;align-items:center;gap:10px;padding:10px 18px;background:var(--bg);border-bottom:1px solid var(--border);flex-wrap:wrap;position:relative;z-index:5}
+.chatapp .chatbar .logo{font-weight:700;font-size:15px;letter-spacing:.3px;color:var(--text)}
+.chatapp .chatbar .model{font-size:12px;color:var(--dim);background:var(--panel2);border:1px solid var(--border);border-radius:999px;padding:3px 12px}
+.chatapp .chatbar .spacer{flex:1}
+.chatapp .chatbar label{font-size:12px;color:var(--dim);display:flex;align-items:center;gap:5px;cursor:pointer;white-space:nowrap}
+.chatapp .chatbar label:has(input:checked){color:var(--accent)}
+.chatapp .chatbar input[type=checkbox]{accent-color:var(--accent);width:14px;height:14px;cursor:pointer}
+.chatapp .chatbar select{background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:4px 8px;font-size:12px;outline:none;cursor:pointer}
+.chatapp .chatbar select:focus{border-color:var(--accent)}
+.chatapp .chatbar button{background:var(--panel2);color:var(--dim);border:1px solid var(--border);border-radius:8px;padding:5px 13px;font-size:12px;cursor:pointer;transition:.15s}
+.chatapp .chatbar button:hover{color:var(--text);border-color:var(--accent2)}
+.chatapp #stop{display:none;color:var(--err)!important;border-color:rgba(248,113,113,.5)!important;background:rgba(248,113,113,.08)!important}
+.chatapp .chip{font-size:11px;border-radius:999px;padding:2px 9px;border:1px solid var(--border);color:var(--dim)}
+.chatapp .chip.ok{color:var(--ok);border-color:var(--ok)}
+.chatapp .chip.err{color:var(--err);border-color:var(--err)}
+/* Token 实时统计徽标 */
+.chatapp .tokbadge{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--dim);
+  background:var(--panel2);border:1px solid var(--border);
+  border-radius:999px;padding:4px 12px;white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:.2px}
+.chatapp .tokbadge b{color:var(--accent);font-weight:700}
+.chatapp .tokbadge .tkin{color:var(--accent2)}
+.chatapp .tokbadge .tkout{color:var(--accent)}
+.chatapp .tokbadge .tklive{color:var(--warn);animation:tkblink 1s ease-in-out infinite}
+@keyframes tkblink{50%{opacity:.45}}
+.chatapp .msg.assistant .bubble .meta.tokmeta{color:var(--accent);opacity:.85}
+/* 设备/探针按钮 */
+.chatapp #probe-btn{margin-left:auto;display:inline-flex;align-items:center;gap:6px}
+.chatapp #probe-btn::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--faint);box-shadow:0 0 0 3px rgba(100,116,139,.15)}
+.chatapp #probe-btn.connected{color:var(--ok);border-color:rgba(66,200,138,.45);background:rgba(66,200,138,.08)}
+.chatapp #probe-btn.connected::before{background:var(--ok);box-shadow:0 0 0 3px rgba(66,200,138,.18);animation:pulse 2s infinite}
+.chatapp #probe-btn.outdated{color:var(--warn);border-color:rgba(245,178,66,.45);background:rgba(245,178,66,.1)}
+.chatapp #probe-btn.outdated::before{background:var(--warn);box-shadow:0 0 0 3px rgba(245,178,66,.2)}
+@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(66,200,138,0)}}
+/* ---------- 消息区 ---------- */
+.chatapp #chat{flex:1;overflow-y:auto;padding:26px 0 40px;scroll-behavior:smooth}
+.chatapp #chat::-webkit-scrollbar,.chatapp .sidebar::-webkit-scrollbar{width:8px}
+.chatapp #chat::-webkit-scrollbar-thumb,.chatapp .sidebar::-webkit-scrollbar-thumb{background:var(--border2);border-radius:8px}
+.chatapp .wrap{max-width:860px;margin:0 auto;padding:0 22px}
+.chatapp .msg{margin-bottom:26px;display:flex;gap:14px;align-items:flex-start;animation:rise .25s ease}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.chatapp .msg .avatar{width:34px;height:34px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700}
+.chatapp .msg.user .avatar{background:var(--panel3);color:var(--dim)}
+.chatapp .msg.assistant .avatar{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff}
+.chatapp .msg.error .avatar{background:var(--err);color:#fff}
+.chatapp .msg .bubble{background:transparent;border:none;border-radius:12px;padding:2px 0;max-width:760px;line-height:1.8;font-size:14.5px;white-space:pre-wrap;word-break:break-word;color:var(--text)}
+.chatapp .msg.assistant .bubble .meta{font-size:11px;color:var(--faint);margin-top:10px;border-top:1px solid var(--border);padding-top:8px}
+.chatapp .msg.user{flex-direction:row-reverse}
+.chatapp .msg.user .bubble{background:var(--user);color:var(--text);border-radius:16px 4px 16px 16px;padding:11px 16px;max-width:640px}
+.chatapp .msg.user .msg-actions{justify-content:flex-end}
+.chatapp .msg.error .bubble{background:var(--err);color:#fff;border-radius:12px;padding:11px 16px}
+.chatapp .think{background:var(--panel2);border:1px solid var(--border);border-left:3px solid var(--accent2);border-radius:12px;padding:9px 13px;margin-bottom:9px;font-size:12.5px;max-height:240px;overflow-y:auto}
+.chatapp .think .thead{font-weight:600;color:var(--accent2);margin-bottom:4px;cursor:pointer;user-select:none}
+.chatapp .think .thead:hover{text-decoration:underline}
+.chatapp .think .tbody{white-space:pre-wrap;color:var(--dim)}
+/* ---------- 工具调用卡片（重做） ---------- */
+.chatapp .toolcard{margin:12px 0;border:1px solid var(--border);border-radius:13px;background:var(--panel2);overflow:hidden;font-size:12.5px;max-width:760px;box-shadow:none;position:relative}
+.chatapp .toolcard::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--faint)}
+.chatapp .toolcard.is-ok::before{background:linear-gradient(var(--ok),#2dd4bf)}
+.chatapp .toolcard.is-err::before{background:var(--err)}
+.chatapp .toolcard.is-running::before{background:var(--warn)}
+.chatapp .toolcard .thead{padding:9px 13px 9px 16px;display:flex;gap:9px;align-items:center;cursor:pointer;background:var(--panel2);user-select:none}
+.chatapp .toolcard .thead:hover{background:var(--panel3)}
+.chatapp .toolcard .ticon{font-size:15px;line-height:1;filter:saturate(1.1)}
+.chatapp .toolcard .tname{font-weight:700;color:var(--text);font-size:12.5px}
+.chatapp .toolcard .tchip{font-size:10px;color:var(--faint);border:1px solid var(--border);border-radius:999px;padding:1px 8px;background:var(--panel)}
+.chatapp .toolcard .t-target{font-size:10px;color:var(--faint);border:1px solid var(--border);border-radius:999px;padding:1px 8px;background:var(--panel);white-space:nowrap}
+.chatapp .toolcard .t-target.local{color:#7dd3fc;border-color:rgba(56,189,248,.45);background:rgba(56,189,248,.12)}
+.chatapp .toolcard .tstatus{margin-left:auto;font-size:11.5px;color:var(--dim);font-variant-numeric:tabular-nums}
+.chatapp .toolcard.is-ok .tstatus{color:var(--ok)}
+.chatapp .toolcard.is-err .tstatus{color:var(--err)}
+.chatapp .toolcard.is-running .tstatus{color:var(--warn)}
+.chatapp .toolcard .tcaret{color:var(--faint);font-size:11px;transition:transform .18s}
+.chatapp .toolcard:not(.open) .tcaret{transform:rotate(-90deg)}
+.chatapp .toolcard .tbody{display:none;border-top:1px solid var(--border);padding:4px 0 8px}
+.chatapp .toolcard.open .tbody{display:block}
+.chatapp .toolcard .tsec{padding:8px 15px}
+.chatapp .toolcard .tsec + .tsec{border-top:1px dashed var(--border)}
+.chatapp .toolcard .tsec-h{display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--faint);margin-bottom:6px;letter-spacing:.4px;text-transform:uppercase}
+.chatapp .toolcard .tcopy{background:none;border:1px solid var(--border2);border-radius:6px;font-size:11px;color:var(--dim);padding:2px 10px;cursor:pointer;text-transform:none;letter-spacing:normal}
+.chatapp .toolcard .tcopy:hover{color:var(--accent);border-color:var(--accent)}
+.chatapp .toolcard .tcode{background:#0a0f15;border:1px solid var(--border);border-radius:9px;padding:10px 12px;overflow:auto;max-height:150px;font-family:Consolas,"Cascadia Code",monospace;font-size:12px;line-height:1.6;color:#d7e2ee;white-space:pre-wrap;word-break:break-word}
+.chatapp .toolcard .tout{background:rgba(0,0,0,.22);border-radius:9px;padding:10px 12px;max-height:260px;overflow:auto;white-space:pre-wrap;word-break:break-word;font-family:Consolas,"Cascadia Code",monospace;font-size:12px;line-height:1.6;color:#c9d6e4}
+.chatapp .toolcard .tres-label.good{color:var(--ok)}
+.chatapp .toolcard .tres-label.bad{color:var(--err)}
+.chatapp .toolcard .shotimg{display:block;max-width:100%;border-radius:9px;cursor:zoom-in;border:1px solid var(--border)}
+.chatapp .toolcard .tpending{display:flex;align-items:center;gap:9px;color:var(--warn);padding:10px 15px;font-size:12px}
+.chatapp .spin{width:13px;height:13px;border:2px solid rgba(245,181,61,.3);border-top-color:var(--warn);border-radius:50%;animation:spin .8s linear infinite;display:inline-block}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* 命令语法高亮配色 */
+.chatapp .toolcard .tcode .kw{color:#c792ea;font-weight:600}
+.chatapp .toolcard .tcode .pa{color:#82aaff;font-style:normal}
+.chatapp .toolcard .tcode .va{color:#ffcb6b}
+.chatapp .toolcard .tcode .st{color:#c3e88d}
+.chatapp .toolcard .tcode .cm{color:#5c6b7a;font-style:italic}
+.chatapp #empty{color:var(--dim);text-align:center;margin-top:14vh;font-size:14px;line-height:2}
+.chatapp #empty b{color:var(--text);font-size:26px;font-weight:700;background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.chatapp #empty{color:var(--dim)}
+/* ---------- 输入区（豆包式圆角输入框） ---------- */
+.chatapp .chatfoot{padding:8px 24px 14px;background:var(--bg);border-top:none}
+.chatapp .inputbar{max-width:840px;margin:0 auto;display:block;background:var(--panel);border:1px solid var(--border2);border-radius:18px;padding:12px 14px 8px;box-shadow:var(--shadow);position:relative}
+.chatapp .inputbar:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px rgba(51,112,255,.08),var(--shadow)}
+.chatapp textarea{display:block;width:100%;background:transparent;color:var(--text);border:none;border-radius:8px;padding:2px 4px 8px;font-size:14.5px;font-family:inherit;resize:none;outline:none;max-height:160px;line-height:1.6}
+.chatapp textarea::placeholder{color:var(--faint)}
+.chatapp #send{position:absolute;right:12px;bottom:44px;background:var(--accent);color:#fff;font-weight:600;border:none;border-radius:10px;padding:8px 18px;font-size:13px;cursor:pointer;transition:.15s;flex-shrink:0}
+.chatapp #send:disabled{opacity:.4;cursor:not-allowed}
+.chatapp #send:hover:not(:disabled){filter:brightness(1.06)}
+.chatapp .hint{max-width:840px;margin:8px auto 0;font-size:11px;color:var(--faint);text-align:center}
+.chatapp .queued{max-width:840px;margin:8px auto;padding:8px 14px;border:1px dashed var(--accent);border-radius:10px;font-size:12px;color:var(--accent);text-align:center;background:rgba(51,112,255,.04)}
+.chatapp #attach{background:transparent;color:var(--dim);border:none;border-radius:9px;padding:6px 9px;font-size:17px;cursor:pointer;flex-shrink:0}
+.chatapp #attach:hover{color:var(--accent);background:var(--hover)}
+.chatapp .attachbar{max-width:840px;margin:0 auto 8px;display:flex;gap:8px;flex-wrap:wrap}
+/* 豆包式输入栏底部功能行 */
+.chatapp .inputrow{display:flex;align-items:center;gap:4px;margin-top:2px;flex-wrap:wrap}
+.chatapp .inputrow .ir-btn{background:transparent;border:none;color:var(--dim);font-size:12px;padding:5px 9px;border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;transition:.15s;white-space:nowrap}
+.chatapp .inputrow .ir-btn:hover{background:var(--hover);color:var(--text)}
+.chatapp .inputrow .ir-btn.ir-on{color:var(--accent);background:rgba(51,112,255,.08)}
+.chatapp .inputrow .ir-plus{width:26px;height:26px;border:1px solid var(--border2);border-radius:8px;justify-content:center;font-size:16px;padding:0}
+.chatapp .inputrow .ir-spacer{flex:1}
+.chatapp .inputrow .ir-model{font-size:12px;color:var(--dim);border:1px solid var(--border);border-radius:8px;padding:5px 10px;cursor:pointer;background:var(--panel2);max-width:200px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.chatapp .inputrow .ir-mic{width:28px;height:28px;justify-content:center;border:1px solid var(--border);border-radius:50%;padding:0;font-size:13px}
+.chatapp .chip-file{display:inline-flex;align-items:center;gap:6px;background:var(--panel2);border:1px solid var(--border);border-radius:9px;padding:5px 11px;font-size:12px;color:var(--text);max-width:280px}
+.chatapp .chip-file.bad{border-color:var(--err);color:var(--err)}
+/* ---------- 侧边栏（豆包式） ---------- */
+.chatapp .sidebar{width:264px;flex-shrink:0;background:var(--sbar);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:14px 12px;gap:6px;overflow-y:auto}
+.chatapp .sbrand{display:flex;align-items:center;gap:8px;padding:2px 8px 12px;font-size:16px;font-weight:700;color:var(--text)}
+.chatapp .sbrand .sb-logo{width:24px;height:24px;border-radius:7px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px}
+.chatapp .snav{display:flex;flex-direction:column;gap:2px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.chatapp .snav-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:9px;font-size:13px;color:var(--dim);cursor:pointer;transition:.13s;white-space:nowrap}
+.chatapp .snav-item:hover{background:var(--hover);color:var(--text)}
+.chatapp .snav-item .sni-ico{width:18px;text-align:center;font-size:15px;flex-shrink:0}
+.chatapp .snew{background:var(--accent);color:#fff;border:none;border-radius:10px;padding:10px;font-size:13px;cursor:pointer;font-weight:600;margin:8px 0 4px}
+.chatapp .snew:hover{filter:brightness(1.06)}
+.chatapp .slabel{font-size:11px;color:var(--faint);padding:6px 10px 2px;letter-spacing:.5px}
+.chatapp .slist{display:flex;flex-direction:column;gap:2px}
+.chatapp .sitem{display:flex;align-items:center;gap:8px;padding:9px 11px;border-radius:9px;font-size:12.5px;color:var(--dim);cursor:pointer;white-space:nowrap;overflow:hidden;transition:.13s}
+.chatapp .sitem:hover{background:var(--hover);color:var(--text)}
+.chatapp .sitem.active{background:var(--panel2);color:var(--text);font-weight:600}
+.chatapp .sitem .si-ico{color:var(--faint);font-size:13px;flex-shrink:0}
+.chatapp .sitem .stitle{flex:1;overflow:hidden;text-overflow:ellipsis}
+.chatapp .sitem .sdel{opacity:0;flex-shrink:0;padding:0 4px;cursor:pointer;color:var(--faint)}
+.chatapp .sitem:hover .sdel{opacity:1}
+.chatapp .sitem .sdel:hover{color:var(--err)}
+.chatapp .sexp{margin-top:auto;width:100%;background:transparent;border:1px solid var(--border);color:var(--dim);border-radius:9px;padding:9px 0;font-size:12px;cursor:pointer;font-family:inherit}
+.chatapp .sexp:hover{color:var(--accent);border-color:var(--accent)}
+/* 消息操作按钮 */
+.chatapp .msg-actions{display:flex;gap:8px;margin-top:8px}
+.chatapp .msg-actions button{background:none;border:1px solid var(--border);border-radius:7px;font-size:11px;color:var(--dim);padding:3px 10px;cursor:pointer}
+.chatapp .msg-actions button:hover{color:var(--accent);border-color:var(--accent)}
+.chatapp .msg.user .msg-actions{display:none}
+.chatapp .msg.user:hover .msg-actions{display:flex}
+/* 回到底部 */
+.chatapp .scrollbtn{position:absolute;right:26px;bottom:130px;z-index:6;background:var(--panel2);border:1px solid var(--border2);border-radius:999px;padding:7px 15px;font-size:12px;color:var(--text);cursor:pointer;box-shadow:var(--shadow)}
+.chatapp .scrollbtn:hover{border-color:var(--accent);color:var(--accent)}
+/* ==================== Markdown 渲染样式 ==================== */
+.chatapp .bubble p{margin:0 0 10px;line-height:1.72}
+.chatapp .bubble p:last-child{margin-bottom:0}
+.chatapp .bubble h1,.chatapp .bubble h2,.chatapp .bubble h3,.chatapp .bubble h4{margin:14px 0 8px;line-height:1.4;color:var(--text)}
+.chatapp .bubble h1{font-size:1.3em}.chatapp .bubble h2{font-size:1.2em}.chatapp .bubble h3{font-size:1.1em}.chatapp .bubble h4{font-size:1.02em}
+.chatapp .bubble h1:first-child,.chatapp .bubble h2:first-child,.chatapp .bubble h3:first-child{margin-top:0}
+.chatapp .bubble ul,.chatapp .bubble ol{margin:6px 0 10px;padding-left:22px;line-height:1.7}
+.chatapp .bubble li{margin:3px 0}
+.chatapp .bubble blockquote{border-left:3px solid var(--accent);background:var(--panel2);border-radius:0 9px 9px 0;padding:7px 13px;margin:6px 0;color:var(--dim);line-height:1.6}
+.chatapp .bubble hr{border:none;border-top:1px solid var(--border);margin:12px 0}
+.chatapp .bubble a{color:var(--accent2);text-decoration:none}
+.chatapp .bubble a:hover{text-decoration:underline}
+.chatapp .bubble code{background:var(--panel2);border:1px solid var(--border);border-radius:5px;padding:1px 5px;font-family:Consolas,"Courier New",monospace;font-size:.9em}
+.chatapp .bubble table{border-collapse:collapse;margin:8px 0;font-size:12.5px;max-width:100%;display:block;overflow-x:auto}
+.chatapp .bubble th,.chatapp .bubble td{border:1px solid var(--border);padding:5px 10px;text-align:left}
+.chatapp .bubble th{background:var(--panel2);font-weight:600}
+.chatapp .bubble tr:nth-child(even) td{background:rgba(255,255,255,.02)}
+.chatapp .codeblock{margin:9px 0;border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.chatapp .codehead{display:flex;justify-content:space-between;align-items:center;background:var(--panel2);padding:5px 12px;font-size:11px;color:var(--faint)}
+.chatapp .codecopy{background:none;border:1px solid var(--border2);border-radius:6px;font-size:11px;color:var(--dim);padding:2px 9px;cursor:pointer}
+.chatapp .codecopy:hover{color:var(--accent);border-color:var(--accent)}
+.chatapp .coderun{background:none;border:1px solid var(--border2);border-radius:6px;font-size:11px;color:var(--dim);padding:2px 9px;cursor:pointer;margin-right:5px}
+.chatapp .coderun:hover{color:var(--accent);border-color:var(--accent)}
+/* 浏览器沙盒输出面板 */
+.chatapp .sbout{margin:8px;border:1px solid var(--border);border-radius:9px;overflow:hidden;background:rgba(0,0,0,.3)}
+.chatapp .sbouthead{display:flex;justify-content:space-between;align-items:center;padding:5px 11px;font-size:11px;color:var(--dim);background:var(--panel2)}
+.chatapp .sbclose{background:none;border:none;color:var(--faint);font-size:11px;cursor:pointer}
+.chatapp .sbclose:hover{color:var(--text)}
+.chatapp .sbpre{margin:0;padding:9px 12px;max-height:260px;overflow-y:auto;font-family:Consolas,"Courier New",monospace;font-size:12px;line-height:1.5;color:var(--text);white-space:pre-wrap;word-break:break-all}
+.chatapp .sbline.sb-warn{color:var(--warn)}
+.chatapp .sbline.sb-error{color:var(--err)}
+.chatapp .sbframe{display:block;width:100%;height:320px;border:none;background:#fff}
+/* 用户消息内图片 */
+.chatapp .uimgs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.chatapp .msgimg{max-width:260px;max-height:200px;border-radius:9px;cursor:zoom-in;display:block;
+  background:repeating-conic-gradient(rgba(128,128,128,.28) 0% 25%, rgba(255,255,255,.15) 0% 50%) 0 0/16px 16px}
+.chatapp .utext{white-space:pre-wrap;word-break:break-word}
+.chatapp .codeblock pre{margin:0;padding:11px 13px;overflow-x:auto;background:rgba(0,0,0,.25)}
+.chatapp .codeblock pre code{background:none;border:none;padding:0;font-family:Consolas,"Courier New",monospace;font-size:12.5px;line-height:1.55;color:var(--text)}
+/* ---------- 工作目录选择器 ---------- */
+.chatapp #workdir{max-width:260px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.chatapp .wdpanel{position:absolute;top:52px;right:14px;z-index:20;width:420px;max-width:calc(100vw - 40px);background:var(--panel);border:1px solid var(--border2);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.55);padding:12px;display:flex;flex-direction:column;gap:8px}
+.chatapp .wdhead{font-size:12px;color:var(--text);font-weight:600}
+.chatapp .wdrow{display:flex;gap:6px}
+.chatapp .wdrow input{flex:1;background:var(--panel2);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:6px 10px;font-size:12px;font-family:Consolas,monospace}
+.chatapp .wdrow input:focus{outline:none;border-color:var(--accent)}
+.chatapp .wdrow button,.chatapp .wdnav button{background:var(--panel2);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:5px 12px;font-size:12px;cursor:pointer}
+.chatapp .wdrow button:hover,.chatapp .wdnav button:hover{border-color:var(--accent);color:var(--accent)}
+.chatapp .wdquick{display:flex;gap:8px;flex-wrap:wrap;font-size:11px;color:var(--dim)}
+.chatapp .wdquick span{cursor:pointer;border:1px solid var(--border);border-radius:6px;padding:2px 8px}
+.chatapp .wdquick span:hover{color:var(--accent);border-color:var(--accent)}
+.chatapp .wdnav{display:flex;gap:6px}
+.chatapp .wdnav #wdhere{background:var(--accent);color:#06281f;border-color:var(--accent)}
+.chatapp .wdlist{max-height:240px;overflow-y:auto;display:flex;flex-direction:column;border:1px solid var(--border);border-radius:8px}
+.chatapp .wditem{padding:6px 12px;font-size:12px;color:var(--text);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chatapp .wditem:hover{background:var(--panel2);color:var(--accent)}
+.chatapp .wdloading{padding:10px;font-size:12px;color:var(--dim)}
+.chatapp .wdloading.err{color:var(--err)}
+/* ---------- 浏览器文件夹工作区 ---------- */
+.chatapp #folder-btn{max-width:180px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.chatapp #folder-btn.folder-on{border-color:var(--accent);color:var(--accent)}
+.chatapp .fdp{width:440px}
+.chatapp .fdstat{font-size:12px;color:var(--accent);background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:7px 10px;word-break:break-all}
+.chatapp .fdlist{max-height:260px;overflow-y:auto;display:flex;flex-direction:column;border:1px solid var(--border);border-radius:8px}
+.chatapp .fdtip{font-size:11px;color:var(--faint);line-height:1.6;margin:0}
+.chatapp .wdnav button:disabled{opacity:.4;cursor:not-allowed}
+/* ---------- 召唤专家面板（专业克制·深色） ---------- */
+.chatapp #expert-btn{max-width:190px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.chatapp #expert-btn.expert-on{border-color:var(--accent);color:var(--accent);background:rgba(79,209,165,.1)}
+.chatapp .exp{width:560px;padding:0;gap:0;overflow:hidden}
+/* 顶部标题 */
+.chatapp .exp-top{display:flex;align-items:flex-start;justify-content:space-between;padding:16px 18px 14px;border-bottom:1px solid var(--border)}
+.chatapp .exp-top-t{display:flex;flex-direction:column;gap:4px}
+.chatapp .exp-title{font-size:15px;font-weight:650;color:var(--text);letter-spacing:.5px}
+.chatapp .exp-title-sub{font-size:11px;color:var(--faint)}
+.chatapp .exp-x{background:none;border:none;color:var(--faint);font-size:20px;line-height:1;cursor:pointer;padding:0 2px}
+.chatapp .exp-x:hover{color:var(--text)}
+/* 当前召唤状态 */
+.chatapp .exp-now{display:flex;align-items:center;gap:9px;margin:14px 18px 0;padding:10px 12px;background:var(--panel2);border:1px solid var(--border);border-left:2px solid var(--accent);border-radius:8px;font-size:12px}
+.chatapp .exp-now.off{border-left-color:var(--border2)}
+.chatapp .exp-now-tag{font-size:10px;color:var(--faint);letter-spacing:1px;flex-shrink:0}
+.chatapp .exp-now-mark{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:6px;background:var(--accent);color:#06281f;font-size:11px;font-weight:700;flex-shrink:0}
+.chatapp .exp-now-name{font-weight:650;color:var(--accent)}
+.chatapp .exp-now-prof{color:var(--dim);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chatapp .exp-now-off{color:var(--dim)}
+/* 搜索 */
+.chatapp .exp-search{display:flex;align-items:center;gap:8px;margin:12px 18px 0;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:0 11px}
+.chatapp .exp-search:focus-within{border-color:var(--accent)}
+.chatapp .exp-search-ico{color:var(--faint);font-size:17px;line-height:1}
+.chatapp .exp-search input{flex:1;background:none;border:none;color:var(--text);padding:8px 0;font-size:12px;outline:none;font-family:inherit}
+.chatapp .exp-search input::placeholder{color:var(--faint)}
+/* 分类 tab */
+.chatapp .exp-tabs{display:flex;flex-wrap:wrap;gap:5px;padding:12px 18px 10px;border-bottom:1px solid var(--border)}
+.chatapp .exp-tab{background:var(--panel2);border:1px solid var(--border);color:var(--dim);font-size:11px;padding:4px 11px;border-radius:999px;cursor:pointer;transition:.15s;font-variant-numeric:tabular-nums}
+.chatapp .exp-tab:hover{border-color:var(--border2);color:var(--text)}
+.chatapp .exp-tab.on{background:rgba(79,209,165,.12);border-color:var(--accent);color:var(--accent)}
+/* 专家列表（单列） */
+.chatapp .exp-list{max-height:360px;overflow-y:auto;padding:8px 12px 8px 18px;display:flex;flex-direction:column;gap:6px}
+.chatapp .exp-list::-webkit-scrollbar{width:6px}
+.chatapp .exp-list::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+.chatapp .exp-item{display:flex;align-items:center;gap:12px;position:relative;background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:11px 12px;cursor:pointer;transition:.15s;min-width:0}
+.chatapp .exp-item:hover{border-color:var(--border2);background:var(--panel3)}
+.chatapp .exp-item.active{border-color:var(--accent);background:rgba(79,209,165,.06)}
+.chatapp .exp-item.active::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:2px;background:var(--accent);border-radius:0 2px 2px 0}
+/* 统一文字徽标（克制配色，按分类取低饱和色） */
+.chatapp .exp-item-mark{width:38px;height:38px;flex-shrink:0;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;letter-spacing:.5px;background:var(--panel3);border:1px solid var(--border2);color:var(--dim)}
+.chatapp .exp-item-mark.cat-产品{color:#7dd3fc;border-color:rgba(125,211,252,.3);background:rgba(125,211,252,.08)}
+.chatapp .exp-item-mark.cat-技术{color:#a5b4fc;border-color:rgba(165,180,252,.3);background:rgba(165,180,252,.08)}
+.chatapp .exp-item-mark.cat-运营{color:#fbbf24;border-color:rgba(251,191,36,.3);background:rgba(251,191,36,.08)}
+.chatapp .exp-item-mark.cat-内容{color:#f0abfc;border-color:rgba(240,171,252,.3);background:rgba(240,171,252,.08)}
+.chatapp .exp-item-mark.cat-法务{color:#fca5a5;border-color:rgba(252,165,165,.3);background:rgba(252,165,165,.08)}
+.chatapp .exp-item.active .exp-item-mark{border-color:var(--accent);color:var(--accent);background:rgba(79,209,165,.1)}
+.chatapp .exp-item-body{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px}
+.chatapp .exp-item-l1{display:flex;align-items:center;gap:8px;min-width:0}
+.chatapp .exp-item-name{font-size:13px;font-weight:650;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chatapp .exp-item-cat{font-size:10px;color:var(--faint);border:1px solid var(--border);border-radius:4px;padding:0 5px;line-height:15px;flex-shrink:0}
+.chatapp .exp-item-prof{font-size:11px;color:var(--accent);opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chatapp .exp-item-desc{font-size:11px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chatapp .exp-item-act{flex-shrink:0;background:var(--panel);border:1px solid var(--border2);color:var(--dim);font-size:11px;padding:5px 13px;border-radius:7px;cursor:pointer;transition:.15s;min-width:56px}
+.chatapp .exp-item:hover .exp-item-act{border-color:var(--accent);color:var(--accent)}
+.chatapp .exp-item.active .exp-item-act{background:var(--accent);border-color:var(--accent);color:#06281f;font-weight:650}
+.chatapp .exp-empty{padding:24px;text-align:center;color:var(--faint);font-size:12px}
+/* 自定义专家 */
+.chatapp .exp-custom{border-top:1px solid var(--border);margin:6px 18px 0;padding-top:10px;display:flex;flex-direction:column;gap:4px}
+.chatapp .exp-custom-h{font-size:10px;color:var(--faint);letter-spacing:1px;margin-bottom:2px}
+.chatapp .exp-crow{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--text);padding:6px 10px;background:var(--panel2);border-radius:7px;cursor:pointer}
+.chatapp .exp-crow:hover{color:var(--accent)}
+.chatapp .exp-cdel{background:none;border:none;color:var(--faint);cursor:pointer;font-size:14px}
+.chatapp .exp-cdel:hover{color:var(--err)}
+/* 底部操作 */
+.chatapp .exp-foot{display:flex;gap:8px;margin:12px 18px 0;padding-top:12px;border-top:1px solid var(--border)}
+.chatapp .exp-foot button{flex:1;font-size:11.5px;padding:7px 8px;border-radius:8px;cursor:pointer;transition:.15s}
+.chatapp .exp-foot-add{background:rgba(79,209,165,.1);border:1px solid rgba(79,209,165,.4);color:var(--accent)}
+.chatapp .exp-foot-add:hover{background:rgba(79,209,165,.18)}
+.chatapp .exp-foot-clear{background:var(--panel2);border:1px solid var(--border);color:var(--dim)}
+.chatapp .exp-foot-clear:hover{border-color:var(--border2);color:var(--text)}
+.chatapp .exp-tip{font-size:10.5px;color:var(--faint);line-height:1.6;margin:10px 18px 16px}
+/* ---------- 欢迎建议 / 猜你想问 ---------- */
+.chatapp .sgwrap{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;margin-top:20px;max-width:600px}
+.chatapp .sgc{background:var(--panel);border:1px solid var(--border2);color:var(--dim);border-radius:999px;padding:8px 16px;font-size:12.5px;cursor:pointer;transition:.15s;font-family:inherit}
+.chatapp .sgc:hover{color:var(--text);border-color:var(--accent);background:rgba(79,209,165,.08);transform:translateY(-1px)}
+.chatapp .followup{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0 46px;align-items:center}
+.chatapp .followup .ftag{font-size:11px;color:var(--faint);flex-shrink:0}
+.chatapp .followup button{background:transparent;border:1px dashed var(--border2);color:var(--dim);border-radius:999px;padding:5px 13px;font-size:12.5px;cursor:pointer;font-family:inherit;transition:.15s}
+.chatapp .followup button:hover{border-color:var(--accent);color:var(--text)}
+.chatapp .sexp:hover{color:var(--text);border-color:var(--accent)}
+/* 思考块在正文上方、同列对齐 */
+.chatapp .msgbody{display:flex;flex-direction:column;min-width:0;max-width:720px;flex:0 1 auto}
+.chatapp .msgbody .bubble{width:100%;max-width:none}
+.chatapp .msg .bubble:empty{display:none}
+/* 有序列表保留原始序号 */
+.chatapp .bubble .ollist{margin:6px 0 10px;line-height:1.7}
+.chatapp .bubble .olitem{display:flex;margin:2px 0;padding-left:4px}
+.chatapp .bubble .olitem .olnum{flex-shrink:0;min-width:2em;color:var(--dim);font-variant-numeric:tabular-nums}
+.chatapp .bubble .olitem .olbody{flex:1;min-width:0}
+.chatapp #input.dropping{border-color:var(--accent);background:rgba(79,209,165,.06)}
+/* ---------- 设备探针弹层 ---------- */
+.probe-modal{position:fixed;inset:0;z-index:9999;background:rgba(3,7,12,.6);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:20px}
+.probe-modal__card{width:min(480px,100%);background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--border2);border-radius:18px;box-shadow:0 20px 70px rgba(0,0,0,.6);padding:22px 24px;color:var(--text);font-family:"Segoe UI","Microsoft YaHei",system-ui,sans-serif}
+.probe-modal__head{display:flex;align-items:center;gap:10px;font-size:16px;margin-bottom:14px}
+.probe-modal__dot{width:10px;height:10px;border-radius:50%;background:var(--faint)}
+.probe-modal__dot.on{background:var(--ok);box-shadow:0 0 0 4px rgba(66,200,138,.18)}
+.probe-modal__x{margin-left:auto;background:none;border:none;color:var(--faint);font-size:15px;cursor:pointer}
+.probe-modal__x:hover{color:var(--text)}
+.probe-modal__stat{background:rgba(0,0,0,.25);border:1px solid var(--border);border-radius:10px;padding:11px 14px;font-size:13px;color:var(--dim);margin-bottom:14px}
+.probe-modal__stat b{color:var(--accent);font-variant-numeric:tabular-nums}
+.probe-modal__desc,.probe-modal__ok{font-size:13px;line-height:1.75;color:var(--dim);margin-bottom:14px}
+.probe-modal__desc strong{color:var(--text)}
+.probe-modal__ok{color:var(--ok)}
+.probe-modal__btns{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+.probe-modal__btns button{background:var(--panel3);border:1px solid var(--border2);color:var(--text);border-radius:10px;padding:9px 15px;font-size:13px;cursor:pointer;font-family:inherit;transition:.15s}
+.probe-modal__btns button:hover{border-color:var(--accent)}
+.probe-modal__btns .probe-modal__go{background:linear-gradient(135deg,var(--accent),#2dd4bf);color:#06281f;font-weight:700;border:none}
+.probe-modal__btns .probe-modal__go:hover{filter:brightness(1.1)}
+.probe-modal__foot{font-size:11px;color:var(--faint);line-height:1.6}
+/* ==================== 豆包式右侧「对话摘要」栏 ==================== */
+.chatapp .summary{width:286px;flex-shrink:0;background:var(--sbar);border-left:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;transition:width .2s}
+.chatapp .summary.collapsed{width:0;border-left:none}
+.chatapp .sum-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 12px;border-bottom:1px solid var(--border)}
+.chatapp .sum-title{font-size:13px;font-weight:600;color:var(--text)}
+.chatapp .sum-toggle{background:none;border:none;color:var(--faint);cursor:pointer;font-size:18px;line-height:1;padding:0 2px}
+.chatapp .sum-toggle:hover{color:var(--text)}
+.chatapp .sum-body{flex:1;overflow-y:auto;padding:14px 8px}
+.chatapp .sum-reopen{position:absolute;top:14px;right:18px;z-index:7;background:var(--panel);border:1px solid var(--border);color:var(--dim);border-radius:8px;padding:5px 10px;font-size:12px;cursor:pointer}
+.chatapp .sum-reopen:hover{color:var(--accent);border-color:var(--accent)}
+.chatapp .sum-sec{margin-bottom:18px}
+.chatapp .sum-sec-h{display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--faint);letter-spacing:.5px;padding:0 8px 8px}
+.chatapp .sum-sec-h .sum-add{cursor:pointer;font-size:15px;line-height:1}
+.chatapp .sum-sec-h .sum-add:hover{color:var(--accent)}
+.chatapp .sum-item{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:9px;font-size:12px;color:var(--dim);cursor:pointer;transition:.13s;min-width:0}
+.chatapp .sum-item:hover{background:var(--hover);color:var(--text)}
+.chatapp .sum-item .sum-ico{width:26px;height:26px;flex-shrink:0;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:12px;background:var(--panel2);color:var(--accent)}
+.chatapp .sum-item .sum-txt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chatapp .sum-item .sum-sub{font-size:10px;color:var(--faint);flex-shrink:0}
+.chatapp .sum-empty{font-size:11.5px;color:var(--faint);padding:6px 10px;line-height:1.6}
+.chatapp .sum-skill{display:flex;align-items:center;gap:8px;padding:7px 10px;font-size:12px;color:var(--dim)}
+.chatapp .sum-skill .sk-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);flex-shrink:0}
+.chatapp .sum-skill.on{color:var(--accent);font-weight:600}
+
+/* ==================== 豆包式「对话 / 工作」切换 + 工作任务页 ==================== */
+.chatapp .mode-switch{display:inline-flex;align-items:center;gap:2px;background:var(--panel2);border:1px solid var(--border);border-radius:999px;padding:3px;margin-left:6px}
+.chatapp .mode-switch button{background:transparent;border:none;color:var(--dim);font-size:12px;font-family:inherit;padding:4px 15px;border-radius:999px;cursor:pointer;transition:.15s;line-height:1.4}
+.chatapp .mode-switch button:hover{color:var(--text)}
+.chatapp .mode-switch button.active{background:var(--panel);color:var(--text);font-weight:600;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.chatapp.work-mode .chatbar .logo{opacity:.72}
+.chatapp .workview{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 20px 40px;overflow-y:auto;background:var(--bg)}
+.chatapp .workview[hidden]{display:none!important}
+.chatapp .wv-hero{text-align:center;width:100%;max-width:820px;margin-bottom:26px}
+.chatapp .wv-title{font-size:24px;font-weight:700;color:var(--text);letter-spacing:.3px;display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:24px}
+.chatapp .wv-face{font-size:23px;line-height:1}
+.chatapp .wv-quick{display:flex;flex-wrap:wrap;gap:9px;justify-content:center}
+.chatapp .wv-q{display:inline-flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--border);border-radius:999px;padding:8px 15px;font-size:12.5px;color:var(--text);font-family:inherit;cursor:pointer;transition:.15s;white-space:nowrap}
+.chatapp .wv-q:hover{border-color:var(--accent);color:var(--accent);background:var(--hover);transform:translateY(-1px)}
+.chatapp .wv-q-ico{color:var(--accent);font-size:13px}
+.chatapp .wv-composer{width:100%;max-width:820px;background:var(--panel);border:1px solid var(--border2);border-radius:18px;padding:6px 12px 8px;box-shadow:var(--shadow);transition:.15s}
+.chatapp .wv-composer:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px rgba(51,112,255,.1),var(--shadow)}
+.chatapp .wv-composer textarea{width:100%;border:none;outline:none;resize:none;background:transparent;color:var(--text);font-family:inherit;font-size:14px;line-height:1.6;padding:10px 6px 6px;min-height:52px;max-height:120px}
+.chatapp .wv-composer textarea::placeholder{color:var(--faint)}
+.chatapp .wv-cfoot{display:flex;align-items:center;gap:6px;padding:2px 4px 0}
+.chatapp .wv-cspacer{flex:1}
+.chatapp .wv-plus{width:28px;height:28px;border:1px solid var(--border2);border-radius:8px;background:transparent;color:var(--dim);font-size:17px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0}
+.chatapp .wv-plus:hover{color:var(--accent);border-color:var(--accent)}
+.chatapp .wv-model{font-size:12px;color:var(--dim);border-radius:8px;padding:4px 8px;cursor:default;max-width:220px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.chatapp .wv-mic{width:28px;height:28px;border:1px solid var(--border);border-radius:50%;background:transparent;color:var(--dim);font-size:13px;cursor:pointer;padding:0}
+.chatapp .wv-send{width:32px;height:32px;border:none;border-radius:10px;background:var(--accent);color:#fff;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;transition:.15s}
+.chatapp .wv-send:hover{filter:brightness(1.08)}
+.chatapp .wv-funcrow{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-top:14px;max-width:820px}
+.chatapp .wv-funcrow button{background:transparent;border:none;color:var(--dim);font-size:12px;font-family:inherit;padding:6px 11px;border-radius:8px;cursor:pointer;transition:.15s}
+.chatapp .wv-funcrow button:hover{background:var(--hover);color:var(--text)}
+/* 工作态：chatbar 只保留居中的「对话/工作」切换，隐藏对话专属控件（不影响注入面板） */
+.chatapp.work-mode .chatbar > .logo,
+.chatapp.work-mode .chatbar > .model,
+.chatapp.work-mode .chatbar > .spacer,
+.chatapp.work-mode .chatbar > label,
+.chatapp.work-mode .chatbar > select,
+.chatapp.work-mode .chatbar > button,
+.chatapp.work-mode .chatbar > .tokbadge{display:none!important}
+.chatapp.work-mode .chatbar .mode-switch{margin-left:auto;margin-right:auto}

@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>startWorld</title>
+<link rel="icon" href="web/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="web/tokens.css">
+<link rel="stylesheet" href="web/components.css">
+<link rel="stylesheet" href="web/app.css">
+<link rel="stylesheet" href="web/chat.css">
+<script>
+  // the theme before the first paint: the saved choice, else the system's
+  try {
+    const t = localStorage.getItem("strata.theme") ||
+      (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    document.documentElement.dataset.theme = t;
+  } catch (e) {}
+</script>
+</head>
+<body>
+<header class="st-header">
+  <a class="st-header__brand" href="https://github.com/simplexai-labs/PolyStrata" target="_blank" rel="noopener noreferrer" title="startWorld on GitHub" data-i18n-title="header.github">startWorld</a>
+  <nav class="st-tabs" role="tablist" aria-label="视图" data-i18n-label="tab.views">
+    <button class="st-tab" role="tab" id="tab-btn-images" aria-controls="view-images" aria-selected="false" data-tab="images" hidden>
+      <svg class="st-icon st-icon--sm"><use href="web/sprite.svg#i-image"/></svg><span data-i18n="tab.images">Images</span></button>
+    <button class="st-tab" role="tab" id="tab-btn-monitor" aria-controls="view-monitor" aria-selected="true" data-tab="monitor">
+      <svg class="st-icon st-icon--sm"><use href="web/sprite.svg#i-activity"/></svg><span data-i18n="tab.monitor">Monitor</span></button>
+    <button class="st-tab" role="tab" id="tab-btn-chat" aria-controls="view-chat" aria-selected="false" data-tab="chat">
+      <svg class="st-icon st-icon--sm"><use href="web/sprite.svg#i-chat"/></svg><span>对话</span></button>
+    <button class="st-tab" role="tab" id="tab-btn-ttrace" aria-controls="ttrace" aria-selected="false" data-tab="ttrace">
+      <svg class="st-icon st-icon--sm"><use href="web/sprite.svg#i-gauge"/></svg><span>性能追踪</span></button>
+    <button class="st-tab" role="tab" id="tab-btn-requests" aria-controls="view-requests" aria-selected="false" data-tab="requests">
+      <svg class="st-icon st-icon--sm"><use href="web/sprite.svg#i-layers"/></svg><span>请求</span></button>
+    <button class="st-tab" role="tab" id="tab-btn-experts" aria-controls="view-experts" aria-selected="false" data-tab="experts" hidden>
+      <svg class="st-icon st-icon--sm"><use href="web/sprite.svg#i-experts"/></svg><span>专家</span></button>
+    <button class="st-tab" role="tab" id="tab-btn-about" aria-controls="view-about" aria-selected="false" data-tab="about">
+      <svg class="st-icon st-icon--sm"><use href="web/sprite.svg#i-info"/></svg><span data-i18n="tab.about">About</span></button>
+  </nav>
+  <span class="st-header__spacer"></span>
+  <select class="model-select" id="model-select" title="负责回答的模型。同一时间内存中只有一个。"
+          aria-label="模型" hidden></select>
+  <button class="st-btn st-btn--secondary" id="cvec-btn" type="button" hidden
+          title="为所有请求开启/关闭控制向量" aria-label="切换控制向量">cvec</button>
+
+  <span class="st-pill" id="pill" data-state="idle" role="status" aria-live="polite">
+    <span class="st-pill__dot"></span><span id="pill-text" data-i18n="pill.connecting">Connecting&hellip;</span></span>
+  <button class="st-btn st-btn--secondary" id="unload-btn" type="button" title="正在等待服务器" disabled>&hellip;</button>
+  <button class="st-btn st-btn--icon" id="theme-btn" title="浅色 / 深色" aria-label="在浅色和深色之间切换" data-i18n-title="theme.title" data-i18n-label="theme.label">
+    <svg class="st-icon"><use id="theme-icon" href="web/sprite.svg#i-moon"/></svg></button>
+</header>
+
+<main>
+  <!-- ============================ Chat（原生嵌入的聊天页） ============================ -->
+  <style>
+    #view-chat { padding: 0; }
+  </style>
+  <section class="view view--chat" id="view-chat" role="tabpanel" aria-labelledby="tab-btn-chat" hidden>
+    <div class="chatapp">
+      <div class="chatbar">
+        <span class="logo">startWorld 对话</span>
+        <span class="model" id="model-name">…</span>
+        <span class="spacer"></span>
+        <label><input type="checkbox" id="agent" checked> 电脑控制</label>
+        <select id="mode"><option value="auto">自动执行</option><option value="confirm">确认后执行</option></select>
+        <label>思考 <select id="effort"><option value="high" selected>高（推荐）</option><option value="low">低</option><option value="medium">中</option><option value="none">关</option></select></label>
+        <button id="stop">■ 停止</button>
+        <button id="clear">清空对话</button>
+      </div>
+      <div id="chat"><div class="wrap" id="msgs">
+        <div id="empty"><b>开始对话</b><br>直连本机 startWorld 引擎 · 256K 上下文 · 流式输出<br>开启「电脑控制」后可让 AI 直接执行命令操作本机</div>
+      </div></div>
+      <div class="chatfoot">
+        <div class="attachbar" id="attachbar" hidden></div>
+        <div class="inputbar">
+          <button id="attach" title="上传图片 / 文档 / 文本文件">📎</button>
+          <input type="file" id="file" multiple hidden accept="image/*,.txt,.md,.markdown,.csv,.tsv,.json,.log,.xml,.yaml,.yml,.ini,.toml,.tex,.py,.js,.ts,.html,.css,.sql,.bat,.ps1,.sh,.c,.cpp,.h,.java,.go,.rs,.doc,.docx,.pdf,.xls,.xlsx,.pptx">
+          <textarea id="input" rows="1" placeholder="输入消息，Enter 发送，Shift+Enter 换行；可直接粘贴截图"></textarea>
+          <button id="send">发送</button>
+        </div>
+        <div class="hint">📎 支持图片（视觉识别）、txt/代码等文本、docx/pdf/xlsx（自动提取文字）；js/html 代码块带「▶ 运行」可在浏览器沙盒中直接执行；电脑控制可让 AI 看屏幕、动鼠标、执行命令；Markdown 渲染 · 多会话自动保存（仅存本机浏览器）</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================ Images ============================ -->
+  <section class="view view--images" id="view-images" role="tabpanel" aria-labelledby="tab-btn-images" hidden>
+    <div class="about">
+      <form class="st-card img-form" id="img-form">
+        <span class="card-title" id="img-title">生成图片</span>
+        <textarea class="st-input img-prompt" id="img-prompt" rows="3" placeholder="描述你想生成的图片…" aria-label="提示词"></textarea>
+        <div class="img-row">
+          <label class="st-field">尺寸
+            <select class="st-input" id="img-size">
+              <option>1024x1024</option><option>1536x1024</option><option>1024x1536</option>
+              <option>768x768</option><option>512x512</option></select></label>
+          <label class="st-field">随机种子
+            <input class="st-input" id="img-seed" type="number" min="0" placeholder="随机"></label>
+          <button type="submit" class="st-btn st-btn--primary" id="img-go">生成</button>
+        </div>
+        <span class="composer-hint" id="img-hint">一次只生成一张图片；文字请求会等待它完成（反之亦然）。</span>
+      </form>
+      <div class="img-results" id="img-results"></div>
+    </div>
+  </section>
+
+  <!-- ============================ Monitor ============================ -->
+  <section class="view view--monitor" id="view-monitor" role="tabpanel" aria-labelledby="tab-btn-monitor">
+    <div class="monitor">
+      <div class="st-card state-card">
+        <div class="state-card__head">
+          <span class="card-title">模型状态</span>
+          <span class="badges" id="state-badges">
+            <span class="st-badge" data-s="idle">空闲</span>
+            <span class="st-badge" data-s="unloaded">已卸载</span>
+            <span class="st-badge st-badge--reading" data-s="reading">读取中</span>
+            <span class="st-badge st-badge--generating" data-s="generating">生成中</span>
+            <span class="st-badge st-badge--queued" data-s="queued">排队中</span>
+            <span class="st-badge st-badge--error" data-s="error">错误</span>
+          </span>
+        </div>
+        <div class="state-card__row"><span id="state-label">等待请求</span><span class="muted" id="state-detail"></span></div>
+        <div class="st-progress" id="state-progress"><div class="st-progress__bar" id="state-bar" style="width:0%"></div></div>
+        <div class="bottleneck-banner" id="bottleneck-banner" hidden data-severity="ok">
+          <span class="bottleneck-banner__dot" aria-hidden="true"></span>
+          <span class="bottleneck-banner__text" id="bottleneck-text"></span>
+        </div>
+      </div>
+
+      <div class="metrics" id="metrics">
+        <!-- 由 app.js 填充：速度、GPU 负载、显存、GPU 温度、功耗、PCIe、CPU、磁盘读取 -->
+      </div>
+
+      <div class="monitor-row">
+        <div class="st-card ctx-card">
+          <span class="card-title">上下文占用</span>
+          <div class="ctx-gauge">
+            <svg class="st-gauge" viewBox="0 0 120 120" aria-hidden="true">
+              <circle class="st-gauge__track" cx="60" cy="60" r="50" fill="none" stroke-width="10" stroke-linecap="round"
+                      stroke-dasharray="235.6 314.2" transform="rotate(135 60 60)"/>
+              <circle class="st-gauge__fill ctx-seg ctx-seg--cached" id="ctx-seg-cached" cx="60" cy="60" r="50" fill="none" stroke-width="10"
+                      stroke-dasharray="0 314.2" transform="rotate(135 60 60)"/>
+              <circle class="st-gauge__fill ctx-seg ctx-seg--read" id="ctx-seg-read" cx="60" cy="60" r="50" fill="none" stroke-width="10"
+                      stroke-dasharray="0 314.2" transform="rotate(135 60 60)"/>
+              <circle class="st-gauge__fill ctx-seg ctx-seg--answer" id="ctx-seg-answer" cx="60" cy="60" r="50" fill="none" stroke-width="10"
+                      stroke-dasharray="0 314.2" transform="rotate(135 60 60)"/>
+            </svg>
+            <div class="ctx-gauge__label"><span class="ctx-gauge__pct" id="ctx-pct">0%</span><span class="muted" id="ctx-sub">&ndash;</span></div>
+          </div>
+          <!-- #4636: what fills the context window, in words as well as colour; the row of what the server does now is bold -->
+          <ul class="ctx-legend">
+            <li id="ctx-row-cached" title="引擎缓存中已有的提示词 token，无需重新读取。"><span class="ctx-key ctx-key--cached"></span><span>已缓存</span><span class="muted" id="ctx-leg-cached">&ndash;</span></li>
+            <li id="ctx-row-read" title="正在读取的提示词 token。"><span class="ctx-key ctx-key--read"></span><span>读取中</span><span class="muted" id="ctx-leg-read">&ndash;</span></li>
+            <li id="ctx-row-answer" title="目前已生成的回答 token。"><span class="ctx-key ctx-key--answer"></span><span>回答</span><span class="muted" id="ctx-leg-answer">&ndash;</span></li>
+            <li id="ctx-row-free" title="该模型上下文窗口中的剩余空间。"><span class="ctx-key ctx-key--free"></span><span>空闲</span><span class="muted" id="ctx-leg-free">&ndash;</span></li>
+          </ul>
+          <p class="small muted ctx-note" id="ctx-note" hidden>排队等待中</p>
+          <div class="bar-row"><span>显存中的专家</span><span class="muted" id="slots-text">&ndash;</span></div>
+          <div class="st-progress"><div class="st-progress__bar" id="slots-bar" style="width:0%"></div></div>
+          <div class="bar-row"><span>系统内存</span><span class="muted" id="ram-text">&ndash;</span></div>
+          <div class="st-progress" id="ram-progress"><div class="st-progress__bar" id="ram-bar" style="width:0%"></div></div>
+          <div class="bar-row" id="swap-row" hidden><span>系统交换区</span><span class="muted" id="swap-text">&ndash;</span></div>
+          <div class="st-progress" id="swap-progress" hidden><div class="st-progress__bar" id="swap-bar" style="width:0%"></div></div>
+          <div class="bar-row"><span>GPU 温度</span><span class="muted" id="temp-text">&ndash;</span></div>
+          <div class="st-progress" data-tone="warn"><div class="st-progress__bar" id="temp-bar" style="width:0%"></div></div>
+          <div class="tok-home" id="tok-home" title="系统自部署起产生的 token 总和，由服务端统计，所有客户端共享，重启不清零">
+            <div class="bar-row"><span>🪙 Token 总量（自部署）</span><span class="muted" id="tokhome-n">&ndash;</span></div>
+            <div class="tok-home__grid">
+              <div class="tok-home__cell"><span class="tok-home__v" id="tokhome-in">&ndash;</span><span class="tok-home__k">输入</span></div>
+              <div class="tok-home__cell"><span class="tok-home__v" id="tokhome-out">&ndash;</span><span class="tok-home__k">输出</span></div>
+              <div class="tok-home__cell tok-home__cell--sum"><span class="tok-home__v" id="tokhome-total">&ndash;</span><span class="tok-home__k">合计</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="st-card req-card">
+          <div class="req-head"><div class="req-head-left"><span class="card-title">最近请求</span><span class="st-badge req-avg" id="req-avg" hidden></span></div>
+            <button class="st-btn st-btn--secondary" id="req-all" hidden>显示全部</button></div>
+          <div class="table-wrap" id="req-wrap">
+            <table class="st-table">
+              <thead><tr><th>时间</th><th>状态</th><th class="num">提示词</th><th class="num">复用</th><th class="num">输出</th>
+                <th class="num" title="每秒新读取的提示词 token 数，不含复用的缓存 token（引擎提示词耗时）。">预填充 t/s</th><th class="num">解码 t/s</th><th class="num" id="req-hit" title="生成回答时：命中缓存（已在显存中）的专家所占比例。通过 PCIe 读取的专家（--pcie-frac）不计入其中，其占全部路由专家的比例会以 (+N% PCIe) 显示在后面">显存命中率</th><th class="num">耗时</th></tr></thead>
+              <tbody id="req-body"><tr><td colspan="9" class="muted">暂无请求</td></tr></tbody>
+            </table>
+          </div>
+          <p class="muted req-totals" id="req-totals"></p>
+        </div>
+      </div>
+
+      <div class="st-card cc-card" id="cc-card">
+        <div class="req-head"><span class="card-title">会话缓存</span><span class="muted small" id="cc-sum"></span></div>
+        <div class="cc-bars" id="cc-bars" hidden>
+          <div><div class="bar-row"><span>暂存会话</span><span class="muted" id="cc-slots-text">&ndash;</span></div>
+            <div class="st-progress"><div class="st-progress__bar" id="cc-slots-bar" style="width:0%"></div></div></div>
+          <div><div class="bar-row"><span>占用内存（RAM）</span><span class="muted" id="cc-mem-text">&ndash;</span></div>
+            <div class="st-progress"><div class="st-progress__bar" id="cc-mem-bar" style="width:0%"></div></div></div>
+        </div>
+        <dl class="facts" id="cc-facts"></dl>
+        <p class="muted small cc-note" id="cc-note"></p>
+      </div>
+
+      <div class="st-card ttrace-card" id="ttrace" data-open="false">
+        <div class="ttrace-head">
+          <button class="ttrace-toggle" id="ttrace-toggle" type="button" aria-expanded="false" aria-controls="ttrace-body">
+            <span class="ttrace-chev" aria-hidden="true">&#9656;</span>
+            <span class="card-title">TTRACE 性能瓶颈</span>
+            <span class="st-badge ttrace-mode" id="ttrace-mode" hidden></span>
+            <span class="muted small ttrace-meta" id="ttrace-meta">点击查看预填充与解码停顿</span>
+          </button>
+          <div class="ttrace-actions" id="ttrace-actions" hidden>
+            <label class="ttrace-auto small muted"><input type="checkbox" id="ttrace-auto" checked> 自动（3 秒）</label>
+            <button class="st-btn st-btn--secondary" id="ttrace-refresh" type="button">刷新</button>
+          </div>
+        </div>
+        <div class="ttrace-body" id="ttrace-body" hidden>
+          <div class="ttrace-notice" id="ttrace-notice" hidden></div>
+          <div class="ttrace-kpis" id="ttrace-kpis" hidden></div>
+          <div class="ttrace-bars" id="ttrace-bars" hidden></div>
+          <div class="ttrace-tabs" id="ttrace-tabs" role="tablist" aria-label="TTRACE 表格" hidden>
+            <button class="st-btn st-btn--secondary ttrace-subtab is-active" type="button" role="tab" aria-selected="true" data-tt-tab="prefill">最慢预填充</button>
+            <button class="st-btn st-btn--secondary ttrace-subtab" type="button" role="tab" aria-selected="false" data-tt-tab="decode">最慢解码</button>
+            <button class="st-btn st-btn--secondary ttrace-subtab" type="button" role="tab" aria-selected="false" data-tt-tab="requests">最近请求</button>
+          </div>
+          <div class="table-wrap ttrace-table-wrap" id="ttrace-table-wrap" hidden></div>
+        </div>
+      </div>
+
+      <div class="st-card mcp-card" id="mcp-card" hidden>
+        <div class="req-head"><span class="card-title">MCP 服务器</span><span class="muted small" id="mcp-sum"></span></div>
+        <div class="mcp-list" id="mcp-list"></div>
+        <p class="muted small mcp-note">当模型决定调用时，它们的工具会以你的权限在这台电脑上运行
+          （仅限通过 <code>"strata_mcp": true</code> 明确要求的请求）。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================ Requests：页内请求浏览器 ============================ -->
+  <section class="view view--requests" id="view-requests" role="tabpanel" aria-labelledby="tab-btn-requests" hidden>
+    <div class="monitor req-page">
+      <div class="st-card req-intro">
+        <div class="req-head"><span class="card-title">请求记录</span><span class="muted small" id="req-retention">服务器最多保留 500 条请求记录</span></div>
+        <p class="muted small">这里展示服务器最近请求的 token 数、耗时、显存命中率与投机解码表现；数据来自 /metrics，不保存提示词与回答正文。</p>
+        <div class="req-hint" id="requests-on" hidden>API 监控已开启：可查看逐条请求的提示词与回答正文。<a id="requests-open" href="api-monitor" target="_blank" rel="noopener">打开 API 监控 →</a></div>
+      </div>
+
+      <div class="req-stats" id="req-stats"></div>
+
+      <div class="st-card req-table-card">
+        <div class="req-toolbar">
+          <input id="req-search" class="st-input" type="search" placeholder="搜索 ID / 状态 / 时间" aria-label="搜索请求">
+          <select id="req-filter" class="st-select" aria-label="按结束状态筛选">
+            <option value="all">全部状态</option>
+            <option value="stop">正常完成</option>
+            <option value="length">达上限</option>
+            <option value="error">错误</option>
+          </select>
+          <span class="muted small" id="req-count"></span>
+          <span class="st-header__spacer"></span>
+          <button class="st-btn st-btn--secondary" id="req-refresh" type="button">刷新</button>
+          <button class="st-btn st-btn--secondary" id="req-export" type="button">导出 CSV</button>
+        </div>
+        <p class="req-error" id="req-error" hidden></p>
+        <div class="table-wrap all req-table-wrap">
+          <table class="st-table">
+            <thead><tr>
+              <th data-sort="time">时间</th>
+              <th>请求 ID</th>
+              <th>来源 IP</th>
+              <th>结束原因</th>
+              <th class="num" data-sort="prompt_tokens">提示词</th>
+              <th class="num" data-sort="reused">复用</th>
+              <th class="num" data-sort="output_tokens">输出</th>
+              <th class="num">解码 t/s</th>
+              <th class="num" data-sort="hit_rate">显存命中</th>
+              <th class="num">草稿接受</th>
+              <th class="num" data-sort="duration_s">总耗时</th>
+              <th class="num" data-sort="first_engine_token_s">首 token</th>
+            </tr></thead>
+            <tbody id="req-tbody"></tbody>
+          </table>
+        </div>
+        <p class="muted small req-updated" id="req-updated"></p>
+      </div>
+
+      <div class="st-card req-detail" id="req-detail"><p class="muted">在上方表格中点击一条请求，查看完整指标。</p></div>
+    </div>
+  </section>
+
+  <!-- ============================ Experts (#5723; English only, like Monitor) ============================ -->
+  <section class="view view--experts" id="view-experts" role="tabpanel" aria-labelledby="tab-btn-experts" hidden>
+    <div class="experts">
+      <div class="st-card experts-card">
+        <span class="card-title">专家</span>
+        <p class="muted small" id="experts-saved"></p>
+        <p class="small" id="experts-error"></p>
+        <div class="experts-grid-wrap"><canvas id="experts-grid" hidden></canvas></div>
+        <p class="muted small">颜色越深，表示模型越常使用该专家。</p>
+        <p class="small experts-tip" id="experts-tip" aria-live="polite"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================ About ============================ -->
+  <section class="view view--about" id="view-about" role="tabpanel" aria-labelledby="tab-btn-about" hidden>
+    <div class="about">
+      <div class="st-card">
+        <span class="card-title">模型与引擎</span>
+        <dl class="facts" id="facts-engine"></dl>
+      </div>
+      <div class="st-card">
+        <span class="card-title">本机</span>
+        <dl class="facts" id="facts-hw"></dl>
+      </div>
+      <div class="st-card">
+        <span class="card-title">连接你的工具</span>
+        <p class="muted">任何兼容 OpenAI 或 Anthropic 的客户端都可以使用这些地址。</p>
+        <dl class="facts" id="facts-api"></dl>
+      </div>
+      <div class="st-card">
+        <span class="card-title">设置</span>
+        <div class="st-field">
+          <label class="st-label" for="api-key">API 密钥 <output>仅当服务器启动时设置了密钥</output></label>
+          <input class="st-input" id="api-key" type="password" autocomplete="off" placeholder="无需填写">
+        </div>
+        <div class="st-field">
+          <label class="st-label" for="lang"><span data-i18n="settings.language">Language</span></label>
+          <select class="st-input" id="lang"></select>
+        </div>
+        <div class="toggle-row"><span>深色主题</span>
+          <button class="st-toggle" id="dark-toggle" role="switch" aria-checked="false" aria-label="深色主题"></button></div>
+        <p class="muted small">设置和密钥仅保存在此浏览器中。
+          <a href="https://github.com/VecSzn/PolyStrata" target="_blank" rel="noopener noreferrer">startWorld on GitHub</a></p>
+      </div>
+      <div class="st-card cfg-card" id="cfg-card" hidden>
+        <div class="req-head"><span class="card-title">模型设置</span><span class="muted small" id="cfg-file"></span></div>
+        <p class="muted small">保存在模型的运行配置中，对所有客户端生效。留空即为默认值。将在模型下次启动时生效（关闭 startWorld 窗口后重新启动）。</p>
+        <form class="cfg-form" id="cfg-form"></form>
+        <div class="cfg-actions"><button class="st-btn st-btn--primary" id="cfg-save" type="button">保存</button>
+          <span class="muted small" id="cfg-msg" role="status"></span></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="st-toasts" id="toasts" aria-live="polite"></div>
+<script src="web/i18n.js"></script>
+<script src="web/experts-data.js"></script>
+<script src="web/experts.js"></script>
+<script src="web/requests.js"></script>
+<script src="web/app.js"></script>
+<script src="web/chat.js"></script>
+</body>
+</html>
