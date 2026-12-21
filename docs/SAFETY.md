@@ -109,7 +109,7 @@ size stops it before the download starts.
 release file. If GitHub cannot say (offline, rate limit), setup warns and installs anyway. `STRATA_SKIP_SHA256=1` switches the
 check off, and it is never on by default.
 
-**Getting PolyStrata.** It comes from a git clone or the source zip of `simplexai-labs/PolyStrata`, so the first install
+**Getting PolyStrata.** It comes from a git clone or the source zip of `wangzhilong1/StartworldV1`, so the first install
 trusts HTTPS and that repository ([SECURITY.md](../.github/SECURITY.md#installing-from-this-repository)).
 The Strata project's one-line Terminal install is not part of PolyStrata.
 
@@ -119,12 +119,12 @@ cannot protect you if someone who can publish a release (or who holds the signin
 ## Open source and reporting a problem
 
 PolyStrata is MIT-licensed and the whole code is at
-[github.com/simplexai-labs/PolyStrata](https://github.com/simplexai-labs/PolyStrata). Read it, build it and compare.
+[github.com/wangzhilong1/StartworldV1.git](https://github.com/wangzhilong1/StartworldV1.git). Read it, build it and compare.
 PolyStrata has not had an outside security audit yet.
 
 To report a security problem, use GitHub's private reporting (the repository's **Security** tab), as described in
 [SECURITY.md](../.github/SECURITY.md). Ordinary questions and ideas can go to an
-[issue](https://github.com/simplexai-labs/PolyStrata/issues).
+[issue](https://github.com/wangzhilong1/StartworldV1/issues).
 
 ## Where to check this in the code
 

@@ -466,6 +466,37 @@ def save_token_ledger(totals: dict) -> None:
         pass
 
 
+# ---------------------------------------------------------------- 聊天记录备份（浏览器 localStorage 之外的落盘副本）
+# 会话历史原本只在浏览器 localStorage：换浏览器 / 清缓存 / 换 origin 就全丢。
+# 这里把两套会话（对话 + 工作）、当前会话 id、token 账本一起落到 chat-backup.json，
+# 服务重启、换浏览器都能恢复。与 token-ledger.json 同目录（terminal/），写盘失败绝不影响请求。
+_CHAT_BACKUP_PATH = Path(__file__).resolve().parent.parent / "chat-backup.json"
+_CHAT_BACKUP_LOCK = threading.Lock()
+
+
+def load_chat_backup() -> dict | None:
+    try:
+        d = json.loads(_CHAT_BACKUP_PATH.read_text(encoding="utf-8"))
+        return d if isinstance(d, dict) else None
+    except (OSError, ValueError):
+        return None
+
+
+def save_chat_backup(payload: dict) -> bool:
+    """原子落盘；备份是 best-effort，写盘失败不影响服务。"""
+    try:
+        if not isinstance(payload, dict):
+            return False
+        with _CHAT_BACKUP_LOCK:
+            tmp = str(_CHAT_BACKUP_PATH) + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(payload, f, ensure_ascii=False)
+            os.replace(tmp, str(_CHAT_BACKUP_PATH))
+        return True
+    except (OSError, TypeError, ValueError):
+        return False
+
+
 def popen(what: str, args: list, role: str = "engine", **kw):
     """#735: subprocess.Popen, but Windows' refusal to start a program (WinError 4551, or 1260 when a policy blocks it:
     Smart App Control on a clean Windows 11 blocks an exe that is not signed) is said in words instead of a bare
@@ -2019,10 +2050,10 @@ class StrataEngine:
         for line in reversed(wide.splitlines()):
             if "issue #29" in line:
                 return ("The engine stopped itself because it had stopped making progress - a hang it caught. Its log "
-                        "line: " + line.strip() + " - please report it at github.com/simplexai-labs/PolyStrata/issues.")
+                        "line: " + line.strip() + " - please report it at github.com/wangzhilong1/StartworldV1/issues.")
         if (self.last_err or "").startswith("fatal GPU error"):    # #4350: the engine ended itself; the next request starts it again
             return ("The graphics card reported a fatal error (" + self.last_err[len("fatal GPU error:"):].strip()[:160] + "), so the engine "
-                    "ended. The next request starts it again. If this repeats, please report it at github.com/simplexai-labs/PolyStrata/issues "
+                    "ended. The next request starts it again. If this repeats, please report it at github.com/wangzhilong1/StartworldV1/issues "
                     "with the log.")
         rc = self.exit_code()
         card = next((x.strip() for x in reversed(tail.splitlines())
@@ -2041,14 +2072,14 @@ class StrataEngine:
                 sig = f"signal {-rc}"
             line = next((x.strip() for x in reversed(tail.splitlines()) if x.strip()), "(none)")
             return (f"The engine was ended by {sig}: a crash, or a signal from another program. Its last log line: "
-                    f"{line} - please report it at github.com/simplexai-labs/PolyStrata/issues with the log.")
+                    f"{line} - please report it at github.com/wangzhilong1/StartworldV1/issues with the log.")
         if rc is not None and rc >= 0 and self.last_err:  # its own last words on stdout: they say why
             return (f"The engine exited (code {rc}) after it reported: {self.last_err} - please report it at "
-                    "github.com/simplexai-labs/PolyStrata/issues with the log.")
+                    "github.com/wangzhilong1/StartworldV1/issues with the log.")
         last = next((x.strip() for x in reversed(tail.splitlines()) if x.strip().startswith(("strata", "ERR"))), "")
         if rc is not None and rc >= 0 and last:          # it ended by itself: its own last words say why (#215)
             return (f"The engine exited (code {rc}). Its last log line: {last} - if that does not explain it, please "
-                    "report it at github.com/simplexai-labs/PolyStrata/issues with the log.")
+                    "report it at github.com/wangzhilong1/StartworldV1/issues with the log.")
         rt_note = rttime_limit_note() if rc == -9 else ""
         if rt_note:                                       # #3238: the kernel killed it, but not for RAM
             return ("The engine was ended by signal 9. " + rt_note + " If dmesg (sudo dmesg | grep -i -E 'killed "
@@ -4414,7 +4445,7 @@ class StrataEngine:
         sends), so the next request starts it again: killed now, its GPU and RAM go back with the process."""
         self.silent_note = ("The engine and the server lost step (the Strata project's issue #481; a very slow PC can raise "
                             "\"engine_silence_s\" in the config, 0 = wait forever). If it happens again, please report it with "
-                            "the end of the engine log at github.com/simplexai-labs/PolyStrata/issues.")
+                            "the end of the engine log at github.com/wangzhilong1/StartworldV1/issues.")
         self.ended = True                               # not alive from now: the next request restarts it
         proc = self.proc
         try:
@@ -11742,6 +11773,13 @@ def make_handler(svc: Service):
             if path == "/agent-health":              # the chat page's agent liveness check (the merged control service)
                 self._json(200, {"ok": True, "service": "polystrata-agent", "host": "127.0.0.1"})
                 return
+            if path == "/api/chat-backup":            # 聊天记录落盘副本（本机/本页可读；换浏览器或重启后恢复）
+                if not self._control_allowed():
+                    self._json(403, {"ok": False, "error": "聊天备份仅允许本机或本页读取"})
+                    return
+                b = load_chat_backup()
+                self._json(200, {"ok": True, "backup": b} if b else {"ok": True, "backup": None})
+                return
             if path.startswith("/v1/") and self._foreign_page(body=False):
                 return
             if path.startswith("/tool-media/"):
@@ -12265,6 +12303,22 @@ def make_handler(svc: Service):
                 return
             path = self.path.split("?")[0].rstrip("/")   # issue #55: Claude Code posts /v1/messages?beta=true
             path = V1_V1_ALIASES.get(path, path)         # an Anthropic client given ".../v1" as its base posts /v1/v1/messages
+            if path == "/api/chat-backup":              # 聊天记录落盘：本机/本页写入，换浏览器或重启后恢复
+                if not self._control_allowed():
+                    self._json(403, {"ok": False, "error": "聊天备份仅允许本机或本页写入"})
+                    return
+                try:
+                    n = int(self.headers.get("Content-Length", 0))
+                    if n > 64 * 1024 * 1024:
+                        self._json(413, {"ok": False, "error": "备份过大（>64MB）"})
+                        return
+                    data = json.loads(self.rfile.read(n).decode("utf-8")) if n else {}
+                except Exception as e:
+                    self._json(400, {"ok": False, "error": "备份解析失败: " + str(e)})
+                    return
+                ok = save_chat_backup(data)
+                self._json(200 if ok else 500, {"ok": ok})
+                return
             if path in AGENT_POST_ROUTES:                # the merged control service (browser sandbox computer control)
                 if not self._control_allowed():
                     self._json(403, {"ok": False, "error":
@@ -12273,6 +12327,16 @@ def make_handler(svc: Service):
                 self._agent_api(path)
                 return
             if path.startswith("/v1/") and self._foreign_page():
+                return
+            # ---- 云端引擎透明转发（可选，默认关闭）--------------------------------
+            # 当 run config 的 "cloud" 段启用且配好 Key 时，对话请求原样转发到云端
+            # 大模型 API（默认 DeepSeek，deepseek-flash 即 V4.1-Flash-1214），SSE 流
+            # 原样回传。前端、工具协议、exec/浏览器沙盒、静态页、token 徽标全部不变。
+            # 未启用时本分支直接跳过，服务行为与原来完全一致。
+            _cloud = getattr(svc, "cloud_bridge", None)
+            if _cloud is not None and _cloud.is_enabled() and path in (
+                    "/v1/chat/completions", "/v1/messages", "/v1/responses"):
+                self._cloud_forward(_cloud, path)
                 return
             if path == "/settings":
                 self._settings()
@@ -12779,6 +12843,111 @@ def make_handler(svc: Service):
             print("[strata] other apps now use the settings: " + ", ".join(f"{k}={v}" for k, v in shared.items())
                   if shared else "[strata] other apps use their own settings again", flush=True)
             self._json(200, {"shared": bool(shared), "defaults": shared})
+
+        def _cloud_forward(self, cloud, path):
+            """把对话请求透明转发到云端大模型 API（默认 DeepSeek V4.1-Flash-1214）。
+
+            前端发的就是标准 OpenAI 格式，云端原生兼容，因此 messages / 工具协议 /
+            reasoning_effort 全部原样转发；云端 SSE 流原样回传。前端的 reasoning_content、
+            content、usage 解析不用改。/v1/messages 与 /v1/responses 若被前端用到，则把
+            Anthropic / Responses 格式转成 OpenAI 格式再转发（当前前端只用 OpenAI 路径）。
+            """
+            import json as _json_mod
+            try:
+                raw = self._body()
+            except BadBody as e:
+                self._json(e.status, {"error": {"type": "invalid_request_error", "message": str(e)}})
+                return
+            # 非 OpenAI 方言：DeepSeek 也兼容 Anthropic 格式，但本框架先专注 OpenAI 路径；
+            # 其余路径给出明确提示而不是静默失败。
+            if path != "/v1/chat/completions":
+                self._json(400, {"error": {"type": "invalid_request_error",
+                                           "message": "云端转发当前仅支持 /v1/chat/completions；"
+                                                      "请把客户端 base_url 指向 OpenAI 兼容端点"}})
+                return
+            try:
+                req = _json_mod.loads(raw or b"{}")
+            except Exception:
+                self._json(400, {"error": {"type": "invalid_request_error", "message": "bad JSON"}})
+                return
+            stream = bool(req.get("stream")) if isinstance(req, dict) else False
+            started = time.time()
+            total_out = 0
+            # 服务端状态：让看板/看门狗看到「云端请求进行中」
+            with svc.status_lock:
+                svc.status["busy"] = True
+                svc.status["started"] = started
+                svc.status["phase"] = "cloud"
+            try:
+                if not stream:
+                    status, body_bytes, _ = cloud.collect(raw)
+                    self._note(http_status=status)
+                    try:
+                        out = _json_mod.loads(body_bytes)
+                    except Exception:
+                        out = {"error": {"type": "server_error", "message":
+                                         (body_bytes or b"").decode("utf-8", "replace")[:500]}}
+                    self._json(200 if status == 200 else status, out)
+                    return
+                # ---- 流式：SSE 透传 ----
+                status, hdrs, resp = cloud.open(raw)
+                self._sse()
+                total_out = 0
+                usage_seen = None
+                buf = b""
+                try:
+                    for chunk in cloud.stream_chunks(resp):
+                        buf += chunk
+                        # 逐行解析 usage，仅用于服务端账本；原文照常回传，不改动
+                        while b"\n" in buf:
+                            line, buf = buf.split(b"\n", 1)
+                            s = line.decode("utf-8", "replace").strip()
+                            if s.startswith("data:") and s[5:].strip() not in ("[DONE]", ""):
+                                try:
+                                    j = _json_mod.loads(s[5:].strip())
+                                    u = j.get("usage")
+                                    if u and u.get("prompt_tokens") is not None:
+                                        usage_seen = u
+                                    d = (j.get("choices") or [{}])[0].get("delta", {})
+                                    if d.get("content"):
+                                        total_out += len(d["content"])
+                                except Exception:
+                                    pass
+                        self._sse_write(chunk)
+                        self.wfile.flush()
+                finally:
+                    self._sse_end()
+                # 累加 token 账本（自部署起累计，重启不清零）；用量以云端返回为准
+                if usage_seen is not None:
+                    try:
+                        with svc.status_lock:
+                            t = svc.totals
+                            t["requests"] += 1
+                            t["prompt_tokens"] += int(usage_seen.get("prompt_tokens") or 0)
+                            t["output_tokens"] += int(usage_seen.get("completion_tokens") or 0)
+                            save_token_ledger(t)
+                        svc.last_request_at = time.time()
+                    except Exception as e:
+                        _log("账本写入失败:", e)
+            except Exception as e:
+                # 云端不可达 / Key 错误 / 超时：转成 OpenAI 风格错误，前端会有明确提示
+                print(f"[strata] cloud forward error: {e}", flush=True)
+                if getattr(self, "answer_started", False) or getattr(self, "_sse_chunked", False):
+                    # 流已开始，无法再发 JSON；发一条 SSE 错误事件后收尾
+                    try:
+                        err = {"error": {"type": "server_error", "message": str(e)}}
+                        self._sse_write(b"data: " + _json_mod.dumps(err, ensure_ascii=False).encode("utf-8") + b"\n\n")
+                        self._sse_write(b"data: [DONE]\n\n")
+                        self._sse_end()
+                    except Exception:
+                        pass
+                else:
+                    self._json(502, {"error": {"type": "server_error", "message": str(e)}})
+            finally:
+                with svc.status_lock:
+                    svc.status["busy"] = False
+                    svc.status.pop("phase", None)
+                    svc.status["generated"] = total_out
 
         def _sse(self):
             use_chunked = (getattr(self, "request_version", "") >= "HTTP/1.1") and not self.close_connection
@@ -14477,6 +14646,21 @@ def _main(argv=None, *, lifecycle_event=None, interrupt_exit_code: int = 0) -> i
                   model_name=default_model_name(cfg), vision=vision,
                   sampling_defaults=sampling_defaults,
                   fit_max_tokens=a.fit_max_tokens or (not a.no_fit_max_tokens and cfg.get("fit_max_tokens") is not False))
+    # ---- 可选：云端引擎转发（默认关闭，不改变现有本地引擎行为）--------------------
+    # 在 run config 加 "cloud" 段并设好 Key 后，对话请求会转发到云端大模型 API
+    # （默认 DeepSeek，deepseek-flash 即 V4.1-Flash-1214）。惰性导入：即便适配器
+    # 文件缺失也不影响本地服务启动。
+    try:
+        from serve.cloud_bridge import CloudBridge
+        svc.cloud_bridge = CloudBridge.from_config(cfg)
+        if svc.cloud_bridge.is_enabled():
+            print(f"[strata] 云端引擎已启用：{svc.cloud_bridge.describe()}", flush=True)
+        elif (cfg.get("cloud") or {}).get("enabled") or \
+                os.environ.get("STARTWORLD_CLOUD_ENABLED", "").strip().lower() in ("1", "true", "yes", "on"):
+            print(f"[strata] 云端引擎配置但未生效：{svc.cloud_bridge.why_disabled()}", flush=True)
+    except Exception as e:
+        svc.cloud_bridge = None
+        print(f"[strata] cloud_bridge 初始化失败（本地引擎不受影响）：{e}", flush=True)
     svc.launch_attestation = launch_attestation
     svc.offline = a.offline
     svc.max_queue = max_queue

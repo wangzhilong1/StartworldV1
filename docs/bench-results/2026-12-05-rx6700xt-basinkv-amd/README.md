@@ -137,7 +137,7 @@ engine's own line, and checks the medians against `SUMMARY.csv` and `context-ram
 3. **Qwen4's prefill is much slower with BasinKV at long prompts; Qwen3.6's is not.**
    - Qwen4 at 125K: 325 tok/s with BasinKV against 864 plain, so the first token takes 386 s instead of 145 s.
    - The gap is already there at about 32K: 748 tok/s here, against 1,013 for the 32K setup default in
-     [#452](https://github.com/simplexai-labs/PolyStrata/pull/452).
+     [#452](https://github.com/wangzhilong1/StartworldV1/pull/452).
    - Qwen3.6 prefill is about the same with and without BasinKV (339 against 352 at 125K, 830 against 852 at 32K).
    - The 4090 D table in `docs/BASINKV.md` shows the same direction for Qwen4 at 128K: native FP16 4,393 tok/s,
      BasinKV 2,323–2,482. That is about 45% lower there and about 62% lower here.

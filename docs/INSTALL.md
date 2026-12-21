@@ -33,7 +33,7 @@ the engine for your GPU (asks first; 20-40 minutes once). More: [details](DETAIL
 
 ## Windows
 
-1. [Download this project](https://github.com/simplexai-labs/PolyStrata/archive/refs/heads/main.zip) and unzip it (or
+1. [Download this project](https://github.com/wangzhilong1/StartworldV1/archive/refs/heads/main.zip) and unzip it (or
    `git clone` it).
 2. Double-click **`START-HERE.bat`**.
 3. Answer a few questions - or just press Enter each time for the recommended choice ([the questions](#setups-questions)).
@@ -291,7 +291,7 @@ China on 2026-10-05: 11-14 MB/s; the Q2_0 and IQ3_S files matched their publishe
 the copy from hf-mirror.com.
 
 **Where the ready-made engines come from:** the Windows engine of PolyStrata's own models from
-[PolyStrata's releases](https://github.com/simplexai-labs/PolyStrata/releases) (`STRATA_POLY_PREBUILT_URL` names another
+[PolyStrata's releases](https://github.com/wangzhilong1/StartworldV1/releases) (`STRATA_POLY_PREBUILT_URL` names another
 folder). Qwen3.8-Flash-Next runs on the Strata project's engine, unchanged, so its ready-made engine comes from
 [the Strata project's releases](https://github.com/Niko1221/Strata/releases) (`--prebuilt` names another folder).
 

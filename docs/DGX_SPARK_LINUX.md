@@ -18,7 +18,7 @@ the models of the PolyStrata engine (strata-poly) are not part of it.
 ## Install
 
 ```sh
-git clone https://github.com/simplexai-labs/PolyStrata.git && cd PolyStrata
+git clone https://github.com/wangzhilong1/StartworldV1.git && cd PolyStrata
 ./setup.sh --setup --family qwen --model IQ3_S --context 65536 --vision no --yes --no-start --data-dir ~/PolyStrata-data
 ./setup.sh --setup --family nvfp4 --model NVFP4 --context 65536 --vision no --yes --no-start --data-dir ~/PolyStrata-data
 ```

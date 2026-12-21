@@ -313,7 +313,7 @@ rule.
 Setup builds the Metal engine on your Mac:
 
 ```sh
-git clone https://github.com/simplexai-labs/PolyStrata && cd PolyStrata
+git clone https://github.com/wangzhilong1/StartworldV1.git && cd PolyStrata
 ./setup.sh                 # asks the model and size; --yes takes the recommended answers
 ```
 

@@ -2256,7 +2256,7 @@ the 256 tokens of each of the three answers were the same as with every expert i
 hand their memory to another program. Without it they are pages of the file, which Windows counts in the engine's
 working set and Linux in its page cache, and either takes them back when memory runs short; a token that needs one
 then reads it from the disk again. A user's 16.7 GB file had 3.4 GB of it left in memory under Linux
-([issue 79](https://github.com/simplexai-labs/PolyStrata/issues/79)). It does not go with `--ram-experts-mib`.
+([issue 79](https://github.com/wangzhilong1/StartworldV1/issues/79)). It does not go with `--ram-experts-mib`.
 
 On an NVIDIA card the engine keeps its own copy of the experts outside VRAM in pinned memory (the mirror the card
 copies them from), and `--lock-experts` takes that copy as the one that stays: pinned pages are not paged out, and

@@ -284,7 +284,7 @@ class FromARelease(unittest.TestCase):
     """The ready-made strata-poly from a GitHub release, as a released copy of PolyStrata gets it: the zip is checked
     against the size and SHA-256 the releases API publishes for that tag before it is opened."""
 
-    URL = "https://github.com/simplexai-labs/PolyStrata/releases/download/v0.2.17-poly.1/"
+    URL = "https://github.com/wangzhilong1/StartworldV1/releases/download/v0.2.17-poly.1/"
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -329,14 +329,14 @@ class FromARelease(unittest.TestCase):
         url = subprocess.run([sys.executable, "-c", "import setup; print(setup.POLY_PREBUILT_URL)"], cwd=ROOT, env=env,
                              capture_output=True, text=True, check=True).stdout.strip()
         self.assertEqual(setup.release_of(url),
-                         ("https://api.github.com/repos/simplexai-labs/PolyStrata/releases", None))
+                         ("https://api.github.com/repos/wangzhilong1/StartworldV1/releases", None))
 
     def test_the_published_sha256_is_checked_for_that_tag(self):
         sha = hashlib.sha256(self.zip.read_bytes()).hexdigest()
         out = io.StringIO()
         with self.api("sha256:" + sha), contextlib.redirect_stdout(out):
             self.assertTrue(setup.get_poly_prebuilt(GPU))
-        self.assertEqual(self.asked, ["https://api.github.com/repos/simplexai-labs/PolyStrata/releases/tags/v0.2.17-poly.1"])
+        self.assertEqual(self.asked, ["https://api.github.com/repos/wangzhilong1/StartworldV1/releases/tags/v0.2.17-poly.1"])
         self.assertIn("SHA-256 checksum verified against GitHub's", out.getvalue())
         self.assertEqual((self.eng / setup.POLY_EXE).read_text(), "new engine")
 
@@ -359,7 +359,7 @@ class FromARelease(unittest.TestCase):
         """#516: HTTP 404 on a checkout ahead of the latest GitHub release prints the 1-command git checkout fix
         and never silently installs a binary from another source."""
         import urllib.error
-        latest_url = "https://github.com/simplexai-labs/PolyStrata/releases/latest/download/"
+        latest_url = "https://github.com/wangzhilong1/StartworldV1/releases/latest/download/"
 
         def head_404(req, timeout=None):
             raise urllib.error.HTTPError(req.full_url, 404, "Not Found", {}, None)
@@ -381,12 +381,12 @@ class FromARelease(unittest.TestCase):
         self.assertIn("git checkout v0.2.20-poly.12", text)
         self.assertIn("START-HERE.bat", text)
         self.assertFalse((self.eng / setup.POLY_EXE).exists())
-        self.assertEqual(self.asked, ["https://api.github.com/repos/simplexai-labs/PolyStrata/releases/latest"])
+        self.assertEqual(self.asked, ["https://api.github.com/repos/wangzhilong1/StartworldV1/releases/latest"])
 
     def test_404_when_github_api_unreachable_prints_releases_fallback_hint(self):
         """#516: when the latest-release API lookup fails/is rate-limited on 404, still give an actionable hint."""
         import urllib.error
-        latest_url = "https://github.com/simplexai-labs/PolyStrata/releases/latest/download/"
+        latest_url = "https://github.com/wangzhilong1/StartworldV1/releases/latest/download/"
 
         def head_404(req, timeout=None):
             raise urllib.error.HTTPError(req.full_url, 404, "Not Found", {}, None)
@@ -405,7 +405,7 @@ class FromARelease(unittest.TestCase):
     def test_404_hip_prints_latest_release_checkout_hint(self):
         """#516: HIP prebuilt lookup on 404 also prints the exact git checkout command."""
         import urllib.error
-        latest_url = "https://github.com/simplexai-labs/PolyStrata/releases/latest/download/"
+        latest_url = "https://github.com/wangzhilong1/StartworldV1/releases/latest/download/"
 
         def head_404(req, timeout=None):
             raise urllib.error.HTTPError(req.full_url, 404, "Not Found", {}, None)

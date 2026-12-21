@@ -4,7 +4,7 @@
 **Engine:** PolyStrata v0.2.20-poly.12, strata-poly 0.1.66, Windows RDNA3 HIP prebuilt, ROCm 10.2.0
 **Model:** ISTA-DASLab Qwen4-35B-A3B GSQ-RCO IQ2_S (12.47 GB) + shared IQ4_NL n-gram table as shard 2
 **Full reports:** [JuggyBob/polymath PR #6](https://github.com/JuggyBob/polymath/pull/6)
-**Earlier thread:** [issue #485](https://github.com/simplexai-labs/PolyStrata/issues/485)
+**Earlier thread:** [issue #485](https://github.com/wangzhilong1/StartworldV1/issues/485)
 
 ## Hardware
 

@@ -131,12 +131,8 @@ $("cvec-btn").onclick = async () => {
   }
 };
 
+// 豆包风格：默认浅色，不跟随系统深色；只有用户手动切换才会保存并生效。
 setTheme(document.documentElement.dataset.theme || "light", false);
-matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (e) => {
-  let saved = null;
-  try { saved = localStorage.getItem("strata.theme"); } catch (err) { /* ignore */ }
-  if (!saved) setTheme(e.matches ? "dark" : "light", false);
-});
 
 let tab = "monitor";
 const bootHash = location.hash;                       // the tab asked for in the address, kept for a tab that shows later (Experts)

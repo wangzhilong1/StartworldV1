@@ -4,7 +4,7 @@
 **Engine:** PolyStrata v0.2.20-poly.12, strata-poly 0.1.66, Windows RDNA3 HIP prebuilt, ROCm 10.2.0
 **Models:** ISTA-DASLab Qwen4-35B-A3B GSQ-RCO IQ2_S (base) and SC117 Qwen4-35B-A3B-abliterated GSQ-RCO IQ2_S
 **Full reports:** [JuggyBob/polymath](https://github.com/JuggyBob/polymath) - censorbench and QA result JSONs plus the two detailed reports in docs/
-**Earlier thread:** [issue #485](https://github.com/simplexai-labs/PolyStrata/issues/485), [PR #571](https://github.com/simplexai-labs/PolyStrata/pull/571)
+**Earlier thread:** [issue #485](https://github.com/wangzhilong1/StartworldV1/issues/485), [PR #571](https://github.com/wangzhilong1/StartworldV1/pull/571)
 
 ## Hardware
 

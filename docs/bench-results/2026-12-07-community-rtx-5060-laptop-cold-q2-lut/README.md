@@ -122,5 +122,5 @@ JSON, 20 tasks graded by `json.loads` plus a predicate: 19–20/20 in all runs. 
   the same tier on `block_nvfp4` experts.
 
 Earlier discussion with the raw conversation:
-[#565](https://github.com/simplexai-labs/PolyStrata/discussions/565), issue
-[#566](https://github.com/simplexai-labs/PolyStrata/issues/566).
+[#565](https://github.com/wangzhilong1/StartworldV1/discussions/565), issue
+[#566](https://github.com/wangzhilong1/StartworldV1/issues/566).

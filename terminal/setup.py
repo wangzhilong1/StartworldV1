@@ -1603,7 +1603,7 @@ POLY_EXE = "strata-poly.exe" if WIN else "strata-poly"
 # encoder in it (poly_asset()), so a checkout finds the build of its own source or none.  STRATA_POLY_PREBUILT_URL:
 # another folder, a local one too.
 POLY_PREBUILT_URL = os.environ.get("STRATA_POLY_PREBUILT_URL",
-                                   "https://github.com/simplexai-labs/PolyStrata/releases/latest/download/")
+                                   "https://github.com/wangzhilong1/StartworldV1/releases/latest/download/")
 # Linux (#181): the tarball the release makes on Linux (strata-poly and strata-vision with CUDA 13.0 for the same cards;
 # glibc 2.34 and GCC 12's libstdc++ or newer), its <src> the source_hash() a Linux checkout computes
 POLY_ASSET = "strata-poly-windows-x64-{src}.zip" if WIN else "strata-poly-linux-x64-cuda13-{src}.tar.gz"
@@ -9494,7 +9494,7 @@ def update_pull(argv: list) -> int | None:
     if repo is None:
         if source_download():
             say("  This copy of PolyStrata was not made with git, so it cannot fetch new files itself. Download the newest one:")
-            say("    https://github.com/simplexai-labs/PolyStrata/archive/refs/heads/main.zip")
+            say("    https://github.com/wangzhilong1/StartworldV1/archive/refs/heads/main.zip")
             say(f"  unzip it anywhere and run {'START-HERE.bat' if WIN else './setup.sh'} in it: it finds the model files in PolyStrata-data")
             say("  and sets itself up the same way - nothing big is downloaded again.")
             say("  Checking this copy's engine and settings meanwhile ...")
@@ -10765,7 +10765,7 @@ def poly_prebuilt_miss_note(base: str, err: BaseException) -> None:
     else:
         say("  This checkout has engine changes newer than the latest release.")
         say("  To use the ready-made engine instead of compiling locally, check out the latest release tag")
-        say(f"  (https://github.com/simplexai-labs/PolyStrata/releases/latest) and re-run {run_cmd}.")
+        say(f"  (https://github.com/wangzhilong1/StartworldV1/releases/latest) and re-run {run_cmd}.")
 
 
 def get_poly_prebuilt(gpu) -> bool:

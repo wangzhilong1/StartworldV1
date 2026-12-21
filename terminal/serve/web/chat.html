@@ -4,33 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>startWorld 对话</title>
-<link rel="stylesheet" href="web/chat.css">
+<!-- 兼容旧书签 /chat：唯一真实入口是 index.html 的「对话」标签，
+     本文件不再重复维护一套 #msgs / #input 结构，避免两份页面行为不一致。 -->
+<script>location.replace("/#chat");</script>
 </head>
-<body class="chatapp">
-<div class="chatbar">
-  <span class="logo">startWorld 对话</span>
-  <span class="model" id="model-name">…</span>
-  <span class="spacer"></span>
-  <label><input type="checkbox" id="agent" checked> 电脑控制</label>
-  <select id="mode"><option value="auto">自动执行</option><option value="confirm">确认后执行</option></select>
-  <label>思考 <select id="effort"><option value="high" selected>高（推荐）</option><option value="low">低</option><option value="medium">中</option><option value="none">关</option></select></label>
-  <button id="stop">■ 停止</button>
-  <button id="clear">清空对话</button>
-</div>
-<div id="chat"><div class="wrap" id="msgs">
-  <div id="empty"><b>开始对话</b><br>直连本机 startWorld 引擎 · 256K 上下文 · 流式输出<br>AI 输出的 js/html 代码块可一键在浏览器沙盒中运行；开启「电脑控制」后可执行命令操作本机</div>
-</div></div>
-<div class="chatfoot">
-  <div class="attachbar" id="attachbar" hidden></div>
-  <div class="inputbar">
-    <button id="attach" title="上传图片 / 文档 / 文本文件">📎</button>
-    <input type="file" id="file" multiple hidden accept="image/*,.txt,.md,.markdown,.csv,.tsv,.json,.log,.xml,.yaml,.yml,.ini,.toml,.tex,.py,.js,.ts,.html,.css,.sql,.bat,.ps1,.sh,.c,.cpp,.h,.java,.go,.rs,.doc,.docx,.pdf,.xls,.xlsx,.pptx">
-    <textarea id="input" rows="1" placeholder="输入消息，Enter 发送，Shift+Enter 换行；可直接粘贴截图"></textarea>
-    <button id="send">发送</button>
-  </div>
-  <div class="hint">📎 支持图片（视觉识别）、txt/代码等文本、docx/pdf/xlsx（自动提取文字）；电脑控制可让 AI 看屏幕、动鼠标、执行命令；Markdown 渲染 · 多会话自动保存（仅存本机浏览器）</div>
-</div>
-<script src="web/experts-data.js"></script>
-<script src="web/chat.js"></script>
+<body>
+<p>正在跳转到对话页… <a href="/#chat">点此进入</a></p>
 </body>
 </html>

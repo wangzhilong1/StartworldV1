@@ -190,12 +190,12 @@ Two earlier PRs measured this card on v0.2.20-poly.9 (engine 0.1.66, `b9eced7b`)
 them in favour of this all-official baseline. The parts this baseline cannot repeat with setup defaults are summarised
 here; their raw files stay in those PRs.
 
-- **Gemma 4 26B-A4B, three sizes, vision on and off** ([#449](https://github.com/simplexai-labs/PolyStrata/pull/449)).
+- **Gemma 4 26B-A4B, three sizes, vision on and off** ([#449](https://github.com/wangzhilong1/StartworldV1/pull/449)).
   - Vision used a CPU `strata-vision` compiled from the poly.9 checkout, because the AMD package has no picture reader.
     Vision on and off measured the same within noise, and a one-image smoke test passed for each size.
   - Extended context, UD-Q4_K_M only: a 249,017-token prompt, at the full 262,144 context, read at 221 tok/s (18.8 min
     of prefill) in both vision modes. It is not a standard suite, and the prompts were about 9% under target.
-- **Groot 19B-A3B Q4_K_M** ([#424](https://github.com/simplexai-labs/PolyStrata/pull/424)).
+- **Groot 19B-A3B Q4_K_M** ([#424](https://github.com/wangzhilong1/StartworldV1/pull/424)).
   - Extended context: a 261,487-token prompt at the full 262,144 context read at 191 tok/s, 22.8 min to the first
     token, in both vision modes.
   - 64K tuning, labelled nonstandard: `--kv q8_0` with `STRATA_HIP_SPLIT_ATTEND=2` raised decode after a 62,573-token

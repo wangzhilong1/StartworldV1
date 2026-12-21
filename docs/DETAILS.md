@@ -266,7 +266,7 @@ On Windows the system gives each program a budget of graphics memory, and the fr
 of that budget, not what the card has. On a laptop whose screen runs on the processor's graphics, the NVIDIA card
 drives no display, yet the budget still leaves part of it unused: on an RTX 4060 Laptop 8 GB the budget was 7,188 of
 8,188 MiB, and the engine filled the card to about 7.1 GB where llama.cpp reached about 7.7 GB
-([#579](https://github.com/simplexai-labs/PolyStrata/issues/579)). A 6 GB RTX 4050 Laptop showed that the memory past
+([#579](https://github.com/wangzhilong1/StartworldV1/issues/579)). A 6 GB RTX 4050 Laptop showed that the memory past
 the budget is real VRAM: written at full speed (160 to 190 GB/s) for two minutes, and none of it moved to system RAM.
 
 `--vram-physical` (strata-poly, Windows, NVIDIA; `STRATA_VRAM_PHYSICAL=1`) reads the card's own free VRAM from the
@@ -1718,7 +1718,7 @@ two cuBLAS products and a softmax over scores in memory. Under the q8_0 cache (`
 dequantized to fp16 in the attention's existing score scratch; an fp16 cache is read where it lies. No VRAM is added.
 The server logs `STRATA_FATTN: prompt attention through llama.cpp's flash-attention kernel`. Decode, Turing, HIP and
 other models keep the old path, and so does `STRATA_FATTN=0`. It was opt-in (`STRATA_FATTN=1`) until two cards beside
-the one below showed the same gain ([issue 107](https://github.com/simplexai-labs/PolyStrata/issues/107) and the measurement at
+the one below showed the same gain ([issue 107](https://github.com/wangzhilong1/StartworldV1/issues/107) and the measurement at
 the end of the next section).
 
 **Measured** on an RTX 3070 8 GB (PCIe 3.0 x16; Ryzen 5 2600X, 32 GB DDR4-3200; Cyber-Tiel-Coder 35B-A3B
@@ -1768,7 +1768,7 @@ the median of two runs:
 
 Every run at 32K and 100K answered the hidden code. With the fixed flags of a regression run the greedy answers of
 both and of neither were the same 128 tokens at 32K and parted at token 85 at 100K. The RTX 4060 Laptop of
-[issue 107](https://github.com/simplexai-labs/PolyStrata/issues/107) at 118K: 1.62x reading, 1.60x writing.
+[issue 107](https://github.com/wangzhilong1/StartworldV1/issues/107) at 118K: 1.62x reading, 1.60x writing.
 
 ---
 

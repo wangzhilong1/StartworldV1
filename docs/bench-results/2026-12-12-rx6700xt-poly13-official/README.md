@@ -3,7 +3,7 @@
 Measured on 2026-12-12 (UTC) by @firetussin. Four models on PolyStrata **v0.2.20-poly.13** (`7c055a76`) with the
 ready-made rdna2 HIP engine `strata-poly` 0.1.66, downloaded by `setup.py` itself. **Every config was written by
 poly.13's own `setup.py` with its defaults for this PC, and nothing was edited by hand.** The method is the one of the
-poly.10 baseline on this card ([#452](https://github.com/simplexai-labs/PolyStrata/pull/452)). The release notes say
+poly.10 baseline on this card ([#452](https://github.com/wangzhilong1/StartworldV1/pull/452)). The release notes say
 the HIP packages were "not executed on physical AMD". **As far as we know, this is the first run of the poly.13 rdna2
 package on a physical AMD card.** poly.12 was installed beside it and measured the same day, on the same models, for a
 same-day comparison. Main limitation: one card, one attempt per config, speed only, and only 4 of the 10 standard
@@ -24,7 +24,7 @@ models (see [Models not run](#models-not-run)).
 - Package check (`PACKAGE/package-check.txt`): the installed `engine-poly/` is identical to the tarball (460 files),
   `strata-poly --help` exits 2 as expected, and `ldd` finds 0 missing libraries.
 - Comparison build: v0.2.20-poly.12 (`461eeed`, rdna2 package `12b1aa6e`, engine 0.1.66), as installed for
-  [#574](https://github.com/simplexai-labs/PolyStrata/pull/574), with configs written by poly.12's own `setup.py`.
+  [#574](https://github.com/wangzhilong1/StartworldV1/pull/574), with configs written by poly.12's own `setup.py`.
 - Background workloads: this PC's own PolyStrata server was stopped for the whole run (07:30:14Z to 08:54:01Z), and
   nothing else used the GPU.
 
@@ -41,7 +41,7 @@ Settings and files:
 
 - Model files: `setup.py` checked every file against its SHA-256 pins, and all match.
   - Qwen4 shard 1 is the 2026-12-07 update of the pins
-    ([#620](https://github.com/simplexai-labs/PolyStrata/pull/620)). `setup.py` downloaded it for this run: 24,719,106,144
+    ([#620](https://github.com/wangzhilong1/StartworldV1/pull/620)). `setup.py` downloaded it for this run: 24,719,106,144
     bytes, `df7f699d…`. Shard 2 did not change.
   - The other files were reused from earlier downloads.
 - **Images are off for every config.** poly.13's `setup.py` leaves images off on AMD unless `--vision` is given, so

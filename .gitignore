@@ -164,3 +164,12 @@ token-ledger.json
 *.so
 *.dylib
 *.pyd
+
+# local one-off push helper (manual network recovery)
+/push-now.sh
+
+# cloud engine: never commit real API keys or local cloud config (example is safe)
+/terminal/cloud-deepseek.json
+/terminal/*cloud*key*.txt
+/terminal/*.env
+DEEPSEEK_API_KEY=*

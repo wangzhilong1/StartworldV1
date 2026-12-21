@@ -1,12 +1,12 @@
 # Radeon 780M / 32 GB DDR5 UMA — Qwen4 35B-A3B IQ4_XS, 256K and PLE Direct
 
-Measured locally on 2026-12-08 by [blazar-source](https://github.com/blazar-source). Results-only companion to [issue #590](https://github.com/simplexai-labs/PolyStrata/issues/590) and the [Hugging Face discussion](https://huggingface.co/bartowski/OpenUncensored_Qwen4-35B-A3B-Uncensored-GGUF/discussions/1). These are custom field measurements, not runs of the draft standard benchmark protocol.
+Measured locally on 2026-12-08 by [blazar-source](https://github.com/blazar-source). Results-only companion to [issue #590](https://github.com/wangzhilong1/StartworldV1/issues/590) and the [Hugging Face discussion](https://huggingface.co/bartowski/OpenUncensored_Qwen4-35B-A3B-Uncensored-GGUF/discussions/1). These are custom field measurements, not runs of the draft standard benchmark protocol.
 
 ## Hardware and software
 
 - AMD Ryzen 7 255 (8 cores / 16 threads), Radeon 780M iGPU (gfx1103), shared 32 GB DDR5. BIOS 6 GiB VRAM reservation; Linux-visible RAM approximately 24 GiB, 18 GiB GTT limit, 4 GiB swap. NVMe SSD; no discrete GPU.
 - Ubuntu 26.04.1 LTS, Linux 7.0.0-44-generic. Locally used boot parameters: `ttm.pages_limit=4718592 amdgpu.cwsr_enable=0`. These are observations, not universal recommendations.
-- [PolyStrata v0.2.20-poly.12](https://github.com/simplexai-labs/PolyStrata/releases/tag/v0.2.20-poly.12), release tag commit `461eeedf3863208539302fe731624cfc2dbfd16e`, bundled engine 0.1.66, source `12b1aa6eb62bc3af`, HIP iGPU Linux x64 build (gfx1103/gfx1150), ROCm 10.2.0a20260930, hipBLASLt 100500. [Runtime archive](https://github.com/simplexai-labs/PolyStrata/releases/download/v0.2.20-poly.12/strata-poly-linux-x64-hip-igpu-12b1aa6eb62bc3af.tar.gz), SHA-256 `766f1009211c0184c19d2efc12f2460cde5925dac28179c68e72161f375522a7`.
+- [PolyStrata v0.2.20-poly.12](https://github.com/wangzhilong1/StartworldV1/releases/tag/v0.2.20-poly.12), release tag commit `461eeedf3863208539302fe731624cfc2dbfd16e`, bundled engine 0.1.66, source `12b1aa6eb62bc3af`, HIP iGPU Linux x64 build (gfx1103/gfx1150), ROCm 10.2.0a20260930, hipBLASLt 100500. [Runtime archive](https://github.com/wangzhilong1/StartworldV1/releases/download/v0.2.20-poly.12/strata-poly-linux-x64-hip-igpu-12b1aa6eb62bc3af.tar.gz), SHA-256 `766f1009211c0184c19d2efc12f2460cde5925dac28179c68e72161f375522a7`.
 - Active desktop; background load and file-cache state were not fully controlled. The owner reports concurrent DSH activity using a remote DeepSeek API during the long retrieval test; its memory impact was not separately measured. No power limits or clock measurements were recorded.
 
 ## Model and configuration

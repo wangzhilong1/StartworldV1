@@ -8,10 +8,10 @@ EXP=90b33f223016cb75404b7625a06685469880c73711e8d342f9f78cb5a14155e8
 mkdir -p $P/pkg $P<path> $P<path> $P<path> $P/data/models $P/data/packs $P/verify
 cd $P
 echo "== clone $(date -u +%FT%TZ)"
-git clone -q --depth 1 --branch $TAG https://github.com/simplexai-labs/PolyStrata.git upstream || exit 1
+git clone -q --depth 1 --branch $TAG https://github.com/wangzhilong1/StartworldV1.git upstream || exit 1
 git -C upstream log -1 --format='commit %H %cI' | tee $P/verify/source.txt
 echo "== asset $(date -u +%FT%TZ)"
-curl -sSfL -o pkg/$ASSET https://github.com/simplexai-labs/PolyStrata/releases/download/$TAG/$ASSET || exit 1
+curl -sSfL -o pkg/$ASSET https://github.com/wangzhilong1/StartworldV1/releases/download/$TAG/$ASSET || exit 1
 M=$(sha256sum pkg/$ASSET | cut -c1-64)
 { echo "asset: $ASSET (release $TAG, published 2026-12-10T13:04:24Z)"; echo "size: $(stat -c %s pkg/$ASSET) bytes (release: 183100795)"
   echo "sha256 measured: $M"; echo "sha256 expected (GitHub asset digest and release notes): $EXP"

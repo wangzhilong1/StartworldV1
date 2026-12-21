@@ -25,7 +25,7 @@ Suggested opening: “Run large AI models on your own PC.”
    Gyro is a memory-saving option, currently slower. State the model, quantization and hardware used in any live demo.
 4. **Connect a familiar tool.** Claude Code, Codex CLI, OpenCode or any OpenAI-compatible app
    ([connecting apps](DETAILS.md#connecting-apps)). Show a real successful connection if demonstrating one.
-5. **Close with the repository:** [simplexai-labs/PolyStrata](https://github.com/simplexai-labs/PolyStrata).
+5. **Close with the repository:** [wangzhilong1/StartworldV1](https://github.com/wangzhilong1/StartworldV1.git).
 
 This is an outline, not evidence that any particular model, workflow or benchmark was tested for the video.
 
@@ -59,6 +59,6 @@ them as the Strata project's, not as PolyStrata. The Linger picture is the Linge
 
 ## Links
 
-- Project: [simplexai-labs/PolyStrata](https://github.com/simplexai-labs/PolyStrata)
-- Questions and reports: [issues](https://github.com/simplexai-labs/PolyStrata/issues)
+- Project: [wangzhilong1/StartworldV1](https://github.com/wangzhilong1/StartworldV1.git)
+- Questions and reports: [issues](https://github.com/wangzhilong1/StartworldV1/issues)
 - The Strata project, whose engine runs Qwen3.8-Flash-Next here: [Niko1221/Strata](https://github.com/Niko1221/Strata)

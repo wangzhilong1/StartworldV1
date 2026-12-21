@@ -3,8 +3,8 @@
  "date": "2026-12-07",
  "reporter": "1iuTL",
  "source": {
-  "discussion": "https://github.com/simplexai-labs/PolyStrata/discussions/565",
-  "issue": "https://github.com/simplexai-labs/PolyStrata/issues/566"
+  "discussion": "https://github.com/wangzhilong1/StartworldV1/discussions/565",
+  "issue": "https://github.com/wangzhilong1/StartworldV1/issues/566"
  },
  "units": {
   "throughput": "tokens/second from the engine's own 'strata serve:' timing line",

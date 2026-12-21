@@ -62,10 +62,10 @@ Model support is separate from hardware support: each model's own needs are in s
 ## 2. Get PolyStrata
 
 ```
-git clone https://github.com/simplexai-labs/PolyStrata.git
+git clone https://github.com/wangzhilong1/StartworldV1.git
 ```
 
-Without git: download https://github.com/simplexai-labs/PolyStrata/archive/refs/heads/main.zip and unzip it. Pick a drive with
+Without git: download https://github.com/wangzhilong1/StartworldV1/archive/refs/heads/main.zip and unzip it. Pick a drive with
 enough free space: the model files go to a `PolyStrata-data` folder **next to** the PolyStrata folder (or `--data-dir <path>`
 on another drive).
 
@@ -230,7 +230,7 @@ engine log is `strata-<model>.log` in the `terminal` folder.
 | Python or build tools could not be installed | Install what the message names, then rerun. |
 
 More: [TROUBLESHOOTING.md](TROUBLESHOOTING.md) and the [full table](DETAILS.md#troubleshooting). If it still fails,
-collect `strata-<model>.log` and the setup output, and open an issue at https://github.com/simplexai-labs/PolyStrata/issues.
+collect `strata-<model>.log` and the setup output, and open an issue at https://github.com/wangzhilong1/StartworldV1/issues.
 
 ## Alternative: the MCP server
 

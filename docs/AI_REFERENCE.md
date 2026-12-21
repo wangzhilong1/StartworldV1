@@ -18,7 +18,7 @@ user, [AGENTS.md](../AGENTS.md) for repository work, and [MEDIA_KIT.md](MEDIA_KI
   See [LICENSE](../LICENSE) and [component/model licensing](HOW_IT_WORKS.md#license).
 - Local inference does not mean every feature is offline. Downloads, updates, remote tools and user-enabled
   network access have separate behavior. Use [SAFETY.md](SAFETY.md) for privacy and network claims.
-- Verify the current version on the [repository's releases](https://github.com/simplexai-labs/PolyStrata/releases).
+- Verify the current version on the [repository's releases](https://github.com/wangzhilong1/StartworldV1/releases).
   A screenshot, translated README or historical benchmark is not a version source.
 
 ## Model families
