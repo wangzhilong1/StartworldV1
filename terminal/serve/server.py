@@ -10753,6 +10753,7 @@ class Service:
                 finally:
                     # #266: settle this request's status, history and totals while still holding the fifo: once
                     # it is released the next request sets its own status, which this must not record or clear
+                    ledger_snap = None                      # 账本落盘移到锁外（见 finally 尾部）
                     with self.status_lock:
                         if st.get("busy") and not timed_out:
                             last = request_stats(segments)          # only this request's own DONEs count
@@ -10802,7 +10803,7 @@ class Service:
                                 t["drafts_accepted"] += last.get("drafts_accepted") or 0
                                 if degenerate_loop is not None:
                                     t["degenerate_loop_aborts"] = t.get("degenerate_loop_aborts", 0) + 1
-                                save_token_ledger(t)                    # 逐请求落盘：自部署起累计，重启不清零
+                                ledger_snap = dict(t)                   # 锁内只做快照；逐请求落盘在锁外完成
                                 ft0 = st.get("first_token")             # this request's own (#465: one per request)
                                 self.latencies.observe(ft0 - started if ft0 else None, n,
                                                        (last.get("decode_ms") or 0.0) / 1000, time.time() - started)
@@ -10845,6 +10846,8 @@ class Service:
                                 self.status.update(busy=False)
                                 self.status.pop("tail", None)
                                 self.status.pop("tool", None)
+                    if ledger_snap is not None:             # 锁外落盘：不阻塞 /metrics 等状态读取
+                        save_token_ledger(ledger_snap)
         except QueueCancelled:
             finish = "cancel"
             yield "done", {"finish": "cancel", "completion_tokens": 0, "reused": 0, "timings": None,
@@ -12888,6 +12891,21 @@ def make_handler(svc: Service):
                         out = {"error": {"type": "server_error", "message":
                                          (body_bytes or b"").decode("utf-8", "replace")[:500]}}
                     self._json(200 if status == 200 else status, out)
+                    # 非流式请求同样记入账本（此前漏记，监控数字偏小）
+                    u = out.get("usage") if isinstance(out, dict) else None
+                    if status == 200 and isinstance(u, dict) and u.get("prompt_tokens") is not None:
+                        try:
+                            with svc.status_lock:
+                                t = svc.totals
+                                t["requests"] += 1
+                                t["prompt_tokens"] += int(u.get("prompt_tokens") or 0)
+                                t["output_tokens"] += int(u.get("completion_tokens") or 0)
+                                ledger_snap = dict(t)
+                            save_token_ledger(ledger_snap)
+                            svc.last_request_at = time.time()
+                            total_out = int(u.get("completion_tokens") or 0)
+                        except Exception as e:
+                            _log("账本写入失败:", e)
                     return
                 # ---- 流式：SSE 透传 ----
                 status, hdrs, resp = cloud.open(raw)
@@ -12920,12 +12938,14 @@ def make_handler(svc: Service):
                 # 累加 token 账本（自部署起累计，重启不清零）；用量以云端返回为准
                 if usage_seen is not None:
                     try:
+                        total_out = int(usage_seen.get("completion_tokens") or total_out)   # generated 用 token 数而非字符数
                         with svc.status_lock:
                             t = svc.totals
                             t["requests"] += 1
                             t["prompt_tokens"] += int(usage_seen.get("prompt_tokens") or 0)
                             t["output_tokens"] += int(usage_seen.get("completion_tokens") or 0)
-                            save_token_ledger(t)
+                            ledger_snap = dict(t)
+                        save_token_ledger(ledger_snap)     # 锁外落盘
                         svc.last_request_at = time.time()
                     except Exception as e:
                         _log("账本写入失败:", e)

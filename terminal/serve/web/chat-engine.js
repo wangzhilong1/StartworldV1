@@ -1,13 +1,13 @@
 /* chat-engine.js — 从 chat.js 拆分出的模块（经典 script，保持全局作用域，按 index.html 顺序加载） */
-/* ---------- 上下文自动压缩（256K 窗口，85% 触发，压到约 16K）----------
+/* ---------- 上下文自动压缩（256K 窗口，55% 触发，压到约 24K）----------
    对话历史逐轮 append 会逼近引擎上下文上限。达阈值时把较早历史序列化 → 独立非流式请求让模型
    写中文摘要（不进 history、不计前端账本、不显示气泡；服务端权威账本会记录这次真实消耗）→
-   用「摘要消息 + 最近若干轮原文」替换 history，压到约 16K，再落盘。摘要失败则降级为硬截断，
+   用「摘要消息 + 最近若干轮原文」替换 history，压到约 24K，再落盘。摘要失败则降级为硬截断，
    保证后续请求仍能继续。ctxCompacting 防并发/重复摘要。 */
 const CTX_WINDOW = 262144;                 // 与 strata-gyro-gyro-s.json --max-context 一致
-const CTX_COMPACT_AT = 0.85;               // 85% 触发（约 222K，留足余量避免 400）
+const CTX_COMPACT_AT = 0.55;               // 55% 触发（约 144K）：更早压缩，长会话维持高专家缓存命中率与生成速度
 const CTX_COMPACT_KEEP = 6;                // 最近保留的原文消息条数（一问一答算 2 条 → 3 轮）
-const CTX_TARGET_TOK = 16000;              // 压缩后目标上限
+const CTX_TARGET_TOK = 24000;              // 压缩后目标上限（比 16K 保留更多细节）
 let ctxCompacting = false;
 function historyTokens(){
   return estTokens(history.map(m=>typeof m.content==="string"?m.content:
@@ -126,12 +126,12 @@ function paintStream(bubble, answer, force){
   if(!force && now - lastPaint < 120) return;
   lastPaint = now;
   const prose = assistantProse(answer);
-  if(!force && prose.length > 6000){
+  if(!force && prose.length > 3000){
     if(bubble.textContent !== prose) bubble.textContent = prose;
   }else{
     bubble.innerHTML = md(prose);
   }
-  toBottom();
+  scheduleBottom();
 }
 
 async function streamOnce(bubble, effortOverride){
@@ -161,6 +161,7 @@ async function streamOnce(bubble, effortOverride){
     wrap.insertBefore(think, bubble);
   }
   let buf = "", answer = "", thinkShown = "";
+  let lastThinkPaint = 0;                            // 思考正文刷新节流（与 paintStream 同为 120ms）
   const t0 = performance.now();
   // 发给模型时剥离 UI 专用字段（_think/_tools），只保留 role/content；content 可能是多模态数组，按引用传即可
   const cleanHistory = history.map(m => ({role:m.role, content:m.content}));
@@ -266,7 +267,11 @@ async function streamOnce(bubble, effortOverride){
       if(choice?.finish_reason) finish = choice.finish_reason;
       if(delta.reasoning_content){
         thinkShown += delta.reasoning_content;
-        tbodyEl.textContent = thinkShown;              // 折叠状态下也实时更新，展开即见最新
+        const tnow = performance.now();
+        if(tnow - lastThinkPaint > 120){               // 折叠状态下也实时更新，展开即见最新（120ms 节流，流结束补齐）
+          lastThinkPaint = tnow;
+          tbodyEl.textContent = thinkShown;
+        }
         head.textContent = thinkOpen ? "💭 思考中…（点击收起）" : "💭 思考中…（点击展开）";
       }
       if(delta.content){ answer += delta.content; paintStream(bubble, answer); }
@@ -283,7 +288,7 @@ async function streamOnce(bubble, effortOverride){
         renderTokMeta(tokMeta, lastTimings, (performance.now()-t0)/1000);
       }
       if(j.timings){ lastTimings = j.timings; if(tokMeta) renderTokMeta(tokMeta, lastTimings, (performance.now()-t0)/1000); }
-      toBottom();
+      scheduleBottom();
     }
   }
   }
@@ -309,16 +314,26 @@ async function streamOnce(bubble, effortOverride){
       tokMeta.dataset.ct = ct; renderTokMeta(tokMeta, lastTimings, (performance.now()-t0)/1000);
     }
   }
-  if(thinkShown){
+  // 兜底：正文为空但思考通道有实质内容时，把思考内容提升为正文。
+  // 小模型（如 5.4B 档）在 thinking 档位常把整段答案写进 reasoning_content、content 留空，
+  // 旧逻辑会判"输出为空"触发纠错循环、对话里弹出刺眼警告。这里直接在流结束时兜底，
+  // 用户立刻看到答案，也不再空转一轮。阈值 60 字避免把"让我想想"这类短思考当正文。
+  let promotedFromThink = false;
+  if(!answer.trim() && thinkShown.trim().length >= 60){
+    answer = thinkShown.trim();
+    promotedFromThink = true;
+  }
+  if(thinkShown && !promotedFromThink){
     // 结束态：头部固定为"深度思考"，展开/折叠状态沿用用户的选择（默认折叠）
+    tbodyEl.textContent = thinkShown;                  // 补齐节流期间最后一段思考正文
     head.textContent = thinkOpen ? "💭 深度思考（点击收起）" : "💭 深度思考（已折叠，点击展开）";
     tbodyEl.style.display = thinkOpen ? "block" : "none";
   }else{
-    think.remove();                                     // 本轮没有思考内容：撤掉占位提示，别让它一直挂在正文上方
+    think.remove();                                     // 本轮没有思考内容 / 已提升为正文：撤掉思考块，避免重复
   }
   // 流结束：用完整 markdown 重渲染一次（生成中长文本走纯文本快速路径，这里补齐格式）
   paintStream(bubble, answer, true);
-  return {answer, finish, think: thinkShown};
+  return {answer, finish, think: promotedFromThink ? "" : thinkShown};
 }
 
 /* ---------- 主流程（代理循环） ---------- */

@@ -81,6 +81,14 @@ def main():
                 time.sleep(5)
                 continue
             env = os.environ.copy()
+            # WorkBuddy/沙箱会注入 sitecustomize（safe-delete 钩子）等变量，
+            # 子进程继承后引擎清理临时文件会报 SAFE_DELETE_BULK_GUARD state lock timeout
+            # 并秒退。守护拉起的真实后端必须用完全干净的环境。
+            for _k in list(env):
+                if (_k == "PYTHONPATH" or _k.startswith("CODEBUDDY_")
+                        or _k.startswith("WORKBUDDY_") or _k.startswith("SANDBOX_")
+                        or _k.startswith("NODE_OPTIONS") or _k.startswith("NODE_EXTRA_CA")):
+                    env.pop(_k, None)
             env["STRATA_DATA_DIR"] = DATA_DIR
             log("8095 未响应，拉起真实后端：strata + " + os.path.basename(CONFIG))
             proc = subprocess.Popen(

@@ -313,7 +313,13 @@ function metricsAgree(live, state) {
   if (state === "unloaded") return s === "unloaded";
   return s !== "" && s !== "unloaded";
 }
+let pollTimer = null;
+function schedulePoll(ms) {
+  if (pollTimer) clearTimeout(pollTimer);
+  pollTimer = setTimeout(poll, ms);
+}
 async function poll() {
+  if (document.hidden) { schedulePoll(5000); return; }   // 页面隐藏时暂停轮询，切回立即恢复
   const epoch = ++metricsEpoch;
   try {
     const r = await fetch(reqShowAll ? "metrics?requests=all" : "metrics", {headers: headers()});
@@ -323,7 +329,7 @@ async function poll() {
     } else if (r.ok) {
       const m = await r.json();
       if (metricsHold && epoch <= metricsHold.after && !metricsAgree(m.live, metricsHold.state)) {
-        setTimeout(poll, 1000);
+        schedulePoll(1000);
         return;
       }
       if (metricsHold && (metricsAgree(m.live, metricsHold.state) || epoch > metricsHold.after)) metricsHold = null;
@@ -337,8 +343,9 @@ async function poll() {
     if (++metricsFailures === 3) setPill("error", tr("pill.unreachable", "Server not reachable"));
   }
   if (tab === "monitor" && ++mcpTick % 10 === 0) loadMcp();       // server states change rarely: every 10 s
-  setTimeout(poll, 1000);
+  schedulePoll(1000);
 }
+document.addEventListener("visibilitychange", () => { if (!document.hidden) schedulePoll(0); });
 
 function setPill(state, text) {
   $("pill").dataset.state = state === "error" ? "queued" : state;
@@ -1172,6 +1179,7 @@ function setTtraceOpen(open, opts = {}) {
 
 async function loadTtrace() {
   if (!ttraceOpen || tab !== "monitor") return;
+  if (document.hidden) { scheduleTtrace(); return; }   // 页面隐藏时跳过抓取，可见后继续
   if (ttraceInflight) return;
   ttraceInflight = true;
   stopTtraceTimer();

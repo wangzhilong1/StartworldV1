@@ -17,6 +17,13 @@ function add(role, text){
 }
 
 function addError(text){ add("error", text); }
+/* 工作区/目录/文件夹/模式等「系统状态提示」走右下角 toast，不往对话流里塞红色气泡。
+   否则对话模式下刷新自动恢复工作区时，会冒出「命令/终端目录已绑定」这类工作态信息，
+   看起来像对话模式和工作模式串台。真正的执行错误仍用 addError()。 */
+function wvNotice(text, kind){
+  if(typeof toast === "function") toast(kind || "info", String(text), "", 3200);
+  else if(typeof console !== "undefined" && console.info) console.info("[startWorld]", text);
+}
 
 /* SVG 图标（Heroicons 风格，currentColor 跟随主题）——扁平克制，替代 emoji，跨平台一致 */
 const SVG_ICO = {

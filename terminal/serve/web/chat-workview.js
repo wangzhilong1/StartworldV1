@@ -505,7 +505,7 @@ async function checkWorkRestore(){
       btn.hidden = true;
       if(!hasNow && typeof restoreFolder === "function"){        // 已授权但没挂载：静默自动恢复
         wvRestoreBusy = true;
-        try{ const ok = await restoreFolder(false); if(ok) addError("📂 已自动恢复工作区「" + (FS_LABEL||h.name||"") + "」"); }
+        try{ const ok = await restoreFolder(false); if(ok && typeof wvNotice === "function") wvNotice("📂 已自动恢复工作区「" + (FS_LABEL||h.name||"") + "」", "success"); }
         finally{ wvRestoreBusy = false; }
       }
       return;
@@ -517,8 +517,8 @@ async function checkWorkRestore(){
         wvRestoreBusy = true; btn.hidden = true;
         try{
           const ok = await restoreFolder(true);
-          if(ok) addError("📂 工作区「" + (FS_LABEL || h.name || "") + "」已恢复（可读写）");
-          else{ addError("授权未确认：请点底部「📂 工作区」重新选择一次该文件夹"); btn.hidden = false; }
+          if(ok){ if(typeof wvNotice === "function") wvNotice("📂 工作区「" + (FS_LABEL || h.name || "") + "」已恢复（可读写）", "success"); }
+          else{ if(typeof wvNotice === "function") wvNotice("授权未确认：请点底部「📂 工作区」重新选择一次该文件夹", "warn"); else addError("授权未确认：请点底部「📂 工作区」重新选择一次该文件夹"); btn.hidden = false; }
         }finally{ wvRestoreBusy = false; }
       };
       return;

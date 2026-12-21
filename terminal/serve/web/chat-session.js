@@ -162,7 +162,7 @@ function renderWorkspaceList(){
       const ok = await restoreFolder(true);
       if(ok && (!name || FS_LABEL === name)){ setMode("work"); return; }
       // 恢复失败（权限被撤销/浏览器不支持/用户拒绝）：才提示重新选一次
-      addError("工作区「" + name + "」的授权已失效，请点底部「📂 工作区」重新选一次该文件夹（之后会再次记住）");
+      if(typeof wvNotice === "function") wvNotice("工作区「" + name + "」的授权已失效，请点底部「📂 工作区」重新选一次该文件夹（之后会再次记住）", "warn"); else addError("工作区「" + name + "」的授权已失效，请点底部「📂 工作区」重新选一次该文件夹（之后会再次记住）");
       document.getElementById("folder-btn")?.click();
     };
     list.appendChild(d);

@@ -106,7 +106,8 @@ function bindWorkPath(path, label){
       if(typeof termUpdatePrompt === "function") termUpdatePrompt();
     }
     fsPathSave(label || (typeof FS_LABEL !== "undefined" ? FS_LABEL : ""), path);
-    if(typeof addError === "function") addError("📁 命令 / 终端目录已绑定为：" + path);
+    if(typeof wvNotice === "function") wvNotice("📁 命令 / 终端目录已绑定为：" + path, "success");
+    else if(typeof addError === "function") addError("📁 命令 / 终端目录已绑定为：" + path);
     const box = document.getElementById("fdbind"); if(box) box.hidden = true;
     return true;
   }catch{ return false; }

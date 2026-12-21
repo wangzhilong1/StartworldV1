@@ -228,6 +228,12 @@ function toBottom(force){
   const sc = activeScrollEl();
   if(force || autoScroll) sc.scrollTop = sc.scrollHeight;
 }
+let bottomRaf = 0;
+/* 流式渲染每个 chunk 都会请求滚到底：合并到每帧一次，避免高频强制同步布局 */
+function scheduleBottom(){
+  if(bottomRaf) return;
+  bottomRaf = requestAnimationFrame(()=>{ bottomRaf = 0; toBottom(); });
+}
 function initScroll(){
   scrollBtn = document.createElement("button");
   scrollBtn.className = "scrollbtn"; scrollBtn.hidden = true;

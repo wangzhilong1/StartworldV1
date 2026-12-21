@@ -67,7 +67,7 @@ function initWorkDir(){
       fsPathSave(FS_LABEL, workDir);
     label();
     panel.hidden = true;
-    addError("📁 工作目录已设为 " + workDir + "（命令 / 终端同步生效）");
+    if(typeof wvNotice === "function") wvNotice("📁 工作目录已设为 " + workDir + "（命令 / 终端同步生效）", "success"); else addError("📁 工作目录已设为 " + workDir + "（命令 / 终端同步生效）");
   }
   btn.onclick = ()=>{
     if(panel.hidden){ browsePath = workDir; panel.hidden = false; refreshList();
@@ -167,7 +167,7 @@ function initFolder(){
           row.title = "点击导入此文件到对话";
           row.onclick = ()=> fsOp("read", [it.name]).then(t=>{
             const f = new File([t], it.name, {type:"text/plain"});
-            addFile(f).then(()=>{ addError("📄 已导入 " + it.name + " 到对话"); panel.hidden = true; });
+            addFile(f).then(()=>{ if(typeof wvNotice === "function") wvNotice("📄 已导入 " + it.name + " 到对话", "success"); else addError("📄 已导入 " + it.name + " 到对话"); panel.hidden = true; });
           }).catch(e=> addError("导入失败：" + e.message));
         }
         listEl.appendChild(row);
@@ -405,7 +405,7 @@ async function pickFolder(){
       FS_DIR = h; FS_MEM = null; FS_MODE = "readwrite"; FS_LABEL = h.name;
       rememberWorkspace(h.name);
       fsSaveHandle(h, h.name);   // 持久化句柄：下次刷新/重开直接进入，不用再选
-      addError("📂 已授权文件夹「" + h.name + "」（可读写）。已记住该文件夹，下次打开直接进入；AI 现在可在浏览器内读写并保存回该文件夹。");
+      if(typeof wvNotice === "function") wvNotice("📂 已授权文件夹「" + h.name + "」（可读写）。已记住该文件夹，下次打开直接进入；AI 现在可在浏览器内读写并保存回该文件夹。", "success"); else addError("📂 已授权文件夹「" + h.name + "」（可读写）。已记住该文件夹，下次打开直接进入；AI 现在可在浏览器内读写并保存回该文件夹。");
       if(window.__fdRefresh) window.__fdRefresh();
       if(typeof syncWorkDoc === "function") syncWorkDoc();
       if(typeof fsBindFolderPath === "function") fsBindFolderPath(h.name);   // 命令 / 终端目录跟随所选文件夹
@@ -413,7 +413,7 @@ async function pickFolder(){
     }catch(e){
       if(e && e.name === "AbortError") return;     // 用户取消
       // 授权失败必须可见，绝不静默吞掉（否则用户以为"选了但没拿到"）
-      addError("📂 文件夹授权失败：" + (e && e.message || e) + "。下面改用只读方式选择；若没有弹出选择框，请再点一次「工作区」按钮。");
+      if(typeof wvNotice === "function") wvNotice("📂 文件夹授权失败：" + (e && e.message || e) + "。下面改用只读方式选择；若没有弹出选择框，请再点一次「工作区」按钮。", "warn"); else addError("📂 文件夹授权失败：" + (e && e.message || e) + "。下面改用只读方式选择；若没有弹出选择框，请再点一次「工作区」按钮。");
     }
   }
   // 降级：webkitdirectory 只读选择
@@ -435,7 +435,7 @@ async function pickFolder(){
         const p = f.webkitRelativePath || f.name;
         FS_MEM.set(p, {file: f, kind: "file"});
       }
-      addError("📂 已导入文件夹「" + top + "」（只读降级，" + files.length + " 个文件）。当前浏览器不支持写回，如需保存结果请用 Chrome/Edge。");
+      if(typeof wvNotice === "function") wvNotice("📂 已导入文件夹「" + top + "」（只读降级，" + files.length + " 个文件）。当前浏览器不支持写回，如需保存结果请用 Chrome/Edge。", "success"); else addError("📂 已导入文件夹「" + top + "」（只读降级，" + files.length + " 个文件）。当前浏览器不支持写回，如需保存结果请用 Chrome/Edge。");
       if(window.__fdRefresh) window.__fdRefresh();
       if(typeof syncWorkDoc === "function") syncWorkDoc();
       if(typeof fsBindFolderPath === "function") fsBindFolderPath(top);
@@ -447,9 +447,9 @@ async function pickFolder(){
 
 /* 把文件夹内的文件批量加入对话附件 */
 async function importFolderFiles(){
-  if(!FS_DIR && !FS_MEM){ addError("请先选择文件夹"); return; }
+  if(!FS_DIR && !FS_MEM){ if(typeof wvNotice === "function") wvNotice("请先选择文件夹", "warn"); else addError("请先选择文件夹"); return; }
   const files = await collectFolderFiles();
-  if(!files.length){ addError("文件夹里没有可导入的文件（支持图片/文本/docx/pdf/xlsx）"); return; }
+  if(!files.length){ if(typeof wvNotice === "function") wvNotice("文件夹里没有可导入的文件（支持图片/文本/docx/pdf/xlsx）", "warn"); else addError("文件夹里没有可导入的文件（支持图片/文本/docx/pdf/xlsx）"); return; }
   let ok = 0, fail = 0;
   for(const it of files){
     try{
@@ -458,7 +458,7 @@ async function importFolderFiles(){
       ok++;
     }catch{ fail++; }
   }
-  addError(`📥 已导入 ${ok} 个文件到对话${fail ? "，" + fail + " 个失败" : ""}。发送后 AI 即可基于这些文件处理；需要写回时用 browser 工具的 fs.write。`);
+  if(typeof wvNotice === "function") wvNotice(`📥 已导入 ${ok} 个文件到对话${fail ? "，" + fail + " 个失败" : ""}。发送后 AI 即可基于这些文件处理；需要写回时用 browser 工具的 fs.write。`, "success"); else addError(`📥 已导入 ${ok} 个文件到对话${fail ? "，" + fail + " 个失败" : ""}。发送后 AI 即可基于这些文件处理；需要写回时用 browser 工具的 fs.write。`);
 }
 
 sendEl.onclick = send;
