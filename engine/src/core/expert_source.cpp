@@ -5269,7 +5269,9 @@ bool FileExpertSource::pcie_layer(int64_t layer) const {
 // ================================ THE ADAPTER ================================
 
 bool ExpertDispatch::fetch_can(int64_t layer) const {
-    return fetch_admit > 0 && res_mut != nullptr && !usage.empty() && plan != nullptr && plan->pcie_mode == 2 &&
+    // pcie_mode 0 (DMA): fetch_dma copies an admitted expert's blob into its VRAM slot (dst2) instead of staging
+    return fetch_admit > 0 && res_mut != nullptr && !usage.empty() && plan != nullptr &&
+           (plan->pcie_mode == 2 || plan->pcie_mode == 0) &&
            plan->dst2 != nullptr && peer == nullptr && remote_count == 0 && fs == nullptr && pcie_num > 0 &&
            src != nullptr && src->pcie_layer(layer);
 }
@@ -5634,8 +5636,8 @@ void expert_pool_dispatch_multi(ExpertDispatch& d, const float* x_f, const int32
                 }
             ++d.pcie_experts;
         }
-        if (d.fetch_admit > 0 && P.dst2 != nullptr)
-            for (int q = 0; q < fetches; ++q) P.dst2[q] = 0;   // staging
+        if (P.dst2 != nullptr)
+            for (int q = 0; q < fetches; ++q) P.dst2[q] = 0;   // staging (fetch_admit below moves an admitted one to its slot)
         if (fetch_on && fetches > 0 && (size_t) d.layers < d.fetch_avail.size()) d.fetch_avail[(size_t) d.layers] = 1;
         if (fetch_on && fetches > 0) {
             // the fetched experts routed enough, most-routed first, each against the next least-routed resident expert

@@ -2888,6 +2888,12 @@ bool Verifier::record_window(int T, cudaStream_t cs, std::string& err) {
                 const unsigned long long* p_dst2 = (const unsigned long long*) (pl + dst2_off_);   // STRATA_ADAPT_FETCH
                 fetch_blobs(p_ptr2, p_counts + 2, stage, (int64_t) lay.blob_bytes(l), (int) per, cs, p_dst2);
                 rebase_ptrs((unsigned long long*) p_ptr2, p_counts + 2, stage, (int64_t) lay.blob_bytes(l), cs, p_dst2);
+            } else if (sink_.pcie_mode == 0) {
+                // the DMA landed the blobs at plan time; point an admitted expert (dst2) at its VRAM slot, the rest at staging
+                const int64_t per = G == 2 ? kStagingBlobs / 2 : kStagingBlobs;
+                uint8_t* stage = staging_ + (size_t) (grp * per) * lay.max_blob;
+                const unsigned long long* p_dst2 = (const unsigned long long*) (pl + dst2_off_);
+                rebase_ptrs((unsigned long long*) p_ptr2, p_counts + 2, stage, (int64_t) lay.blob_bytes(l), cs, p_dst2);
             }
             stamp(l, 21, grp);
             // the PCIe share is pcie_frac of the misses: a few groups when the cache is cold, usually none (always none at
@@ -4393,13 +4399,22 @@ void Verifier::fetch_dma(void* ctx, const uint8_t* const* src, int n, size_t byt
     if (n <= 0) { v->raise_flag_b_ordered(want); return; }   // an empty plan stays behind the copies already queued
     v->copy_used_ = true;
     uint8_t* stage = (uint8_t*) v->sink_.staging;                  // this group's half in a split window
+    // STRATA_ADAPT_FETCH with the DMA path (pcie_mode 0): an admitted expert's blob lands in its VRAM slot (dst2)
+    // instead of staging, the same target the copy kernel uses in mode 2; the graph rebases ptr2 after flag B.
+    const unsigned long long* dst2 = v->sink_.dst2;
+    bool any_dst2 = false;
+    if (dst2 != nullptr)
+        for (int i = 0; i < n; ++i) any_dst2 = any_dst2 || dst2[i] != 0;
     // STRATA_DMA_BATCH (midhatn's #807, F12): the group's independent uploads as one cudaMemcpyBatchAsync.  Mode 0 is
     // the loop the engine always ran, errors unchecked (it never stops the engine).  A batch mode whose uploads
     // cannot be submitted stops the engine: flag B must not release the consumers to expert weights that were never
     // copied.
     const int batch_mode = strata::core::dma_batch_mode();
-    if (batch_mode == 0) {
-        for (int i = 0; i < n; ++i) cudaMemcpyAsync(stage + (size_t) i * bytes, src[i], bytes, cudaMemcpyHostToDevice, v->copy_);
+    if (batch_mode == 0 || any_dst2) {
+        for (int i = 0; i < n; ++i) {
+            uint8_t* d = (dst2 != nullptr && dst2[i] != 0) ? (uint8_t*) dst2[i] : stage + (size_t) i * bytes;
+            cudaMemcpyAsync(d, src[i], bytes, cudaMemcpyHostToDevice, v->copy_);
+        }
     } else {
         const auto copied = strata::core::copy_expert_blobs(stage, src, n, bytes, v->copy_, batch_mode);
         if (copied != cudaSuccess) {

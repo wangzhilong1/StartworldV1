@@ -401,8 +401,8 @@ struct GpuPlanSink {
     /// copy engine.  counts[0] = VRAM groups, counts[1] = all entries, counts[2] = PCIe groups.
     unsigned long long* ptr2 = nullptr;
     int32_t* start2 = nullptr;
-    /// STRATA_ADAPT_FETCH (pcie_mode 2): per PCIe group, the VRAM cache slot its blob is copied into instead of
-    /// staging (0: staging).  staging_cap entries.
+    /// STRATA_ADAPT_FETCH (pcie_mode 2 and 0/DMA): per PCIe group, the VRAM cache slot its blob is copied into
+    /// instead of staging (0: staging).  staging_cap entries.
     unsigned long long* dst2 = nullptr;
     unsigned long long staging = 0;
     int64_t staging_cap = 0;
